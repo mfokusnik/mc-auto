@@ -11,6 +11,7 @@ cd /opt/mc-auto
 curl -fsSL https://raw.githubusercontent.com/mfokusnik/mc-auto/main/deploy/compose.yaml -o compose.yaml.new
 docker compose -f compose.yaml.new config -q
 mv compose.yaml.new compose.yaml
+curl -fsSL https://raw.githubusercontent.com/mfokusnik/mc-auto/main/deploy/Caddyfile -o Caddyfile
 docker compose pull
 docker compose up -d
 echo "MC AUTO: http://SERVER_IP/ ; admin: http://SERVER_IP/admin"
