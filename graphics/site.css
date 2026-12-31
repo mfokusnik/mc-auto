@@ -1334,3 +1334,22 @@ main > .block:nth-of-type(2) .card {width:100%;}
 @media(min-width:741px){.hero .copy h1 {font-size:clamp(43px,4.7vw,82px);}}
 @media(max-width:1000px){main > .block:nth-of-type(2) .cards {grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:600px){main > .block:nth-of-type(2) .cards {grid-template-columns:1fr;gap:10px;} .category-shortcuts {flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px;} .category-shortcuts button {flex:none;white-space:nowrap;} .hero .copy h1 {font-size:clamp(38px,10vw,64px);}}
+
+
+.season-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-bottom:28px}
+.season-poster{--sky:#597d9b;--glow:#b5e2f4;position:relative;isolation:isolate;overflow:hidden;min-height:410px;border-radius:18px;background:var(--sky);color:white;display:flex;align-items:flex-end;border:1px solid #ffffff24}
+.season-spring{--sky:#536e65;--glow:#d9c794}
+.season-summer{--sky:#a84e29;--glow:#ffca78}
+.season-autumn{--sky:#65452e;--glow:#f3aa55}
+.season-art{position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at 76% 20%,var(--glow),transparent 36%),linear-gradient(155deg,var(--sky),#181a20)}
+.season-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:75% center;mix-blend-mode:luminosity;opacity:.84;filter:contrast(1.25);transition:transform .9s cubic-bezier(.2,.7,.2,1)}
+.season-poster:hover .season-art img{transform:scale(1.06)}
+.season-art:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#11141bf5 0%,#11141bd9 25%,transparent 78%),linear-gradient(120deg,var(--sky),transparent 65%);opacity:.95}
+.season-copy{padding:clamp(22px,3vw,42px);width:100%}
+.season-copy small{color:#ffb28c;letter-spacing:.18em}
+.season-copy h3{font:700 clamp(52px,6vw,96px)/1 Oswald,sans-serif;text-transform:uppercase;letter-spacing:-.035em;margin:10px 0;text-shadow:3px 4px #15182055}
+.season-copy strong{font-size:19px}
+.season-copy p{color:#e1e4e9;max-width:36em;margin:9px 0 16px}
+.season-copy a{display:inline-flex;gap:10px;align-items:center;font-weight:800;color:#ff9569}
+@media(max-width:740px){.season-grid{grid-template-columns:1fr}.season-poster{min-height:365px}}
+@media(prefers-reduced-motion:reduce){.season-art img{transition:none}.season-poster:hover .season-art img{transform:none}}
