@@ -14,12 +14,13 @@ export function start(box){
     light.position.set(x,y,z);
     scene.add(light);
   }
-  const range=box.querySelector('input'), play=box.querySelector('.play');
-  let running=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let yaw=-18;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let running=!reduced.matches;
   let visible=true, frame, last=0, angle=0;
   function paint(){
     pose(angle);
-    root.rotation.y=Number(range.value)*Math.PI/180;
+    root.rotation.y=yaw*Math.PI/180;
     root.rotation.x=-.12;
     renderer.render(scene,camera);
   }
@@ -33,7 +34,7 @@ export function start(box){
   function sync(){
     cancelAnimationFrame(frame);
     last=0;
-    play.textContent=running?'Пауза':'Запустить';
+    
     if(running && visible && !document.hidden) frame=requestAnimationFrame(tick);
   }
   function resize(){
@@ -45,8 +46,8 @@ export function start(box){
   new ResizeObserver(resize).observe(box.querySelector('.model'));
   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()}).observe(canvas);
   document.addEventListener('visibilitychange',sync);
-  play.onclick=()=>{running=!running;sync()};
-  range.oninput=paint;
+  reduced.addEventListener('change',()=>{running=!reduced.matches;sync();paint()});
+  canvas.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();yaw=Math.max(-80,Math.min(80,yaw+(e.key==='ArrowLeft'?-8:8)));paint()}};
   let origin;
   canvas.onpointerdown=e=>{
     canvas.setPointerCapture(e.pointerId);
@@ -54,7 +55,7 @@ export function start(box){
   };
   canvas.onpointermove=e=>{
     if(canvas.hasPointerCapture(e.pointerId)){
-      range.value=(e.clientX-origin)*160/canvas.clientWidth;
+      yaw=Math.max(-80,Math.min(80,(e.clientX-origin)*160/canvas.clientWidth));
       paint();
     }
   };
