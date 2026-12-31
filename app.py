@@ -56,6 +56,17 @@ def initialize():
         else:
             # Only untouched installations with an empty JSON object.
             con.execute("UPDATE state SET site=%s, version=1 WHERE version=0 AND site='{}'::jsonb", (Jsonb(starter()),))
+        # One-time demo content migration; never restore deliberately deleted reviews.
+        con.execute("CREATE TABLE IF NOT EXISTS content_migrations(name TEXT PRIMARY KEY)")
+        if con.execute("INSERT INTO content_migrations(name) VALUES(%s) ON CONFLICT DO NOTHING RETURNING name",
+                       ('demo-reviews-v1',)).fetchone():
+            site = con.execute("SELECT site FROM state WHERE id=1 FOR UPDATE").fetchone()[0]
+            if not site.get('reviews'):
+                demos = [r for r in starter().get('reviews', [])
+                         if r.get('id','').startswith('demo-review-')]
+                if demos:
+                    site['reviews'] = demos
+                    con.execute("UPDATE state SET site=%s, version=version+1 WHERE id=1", (Jsonb(site),))
         return con.execute('SELECT key FROM state').fetchone()[0]
 
 
