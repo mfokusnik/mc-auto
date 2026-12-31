@@ -1493,3 +1493,7 @@ main .process-section{background:#f7f7f5!important;color:#171b20!important}
 #offers .season-art:after{background:linear-gradient(0deg,#10151af5,#10151ac4 34%,transparent 85%)}
 @media(min-width:1000px){#offers .season-poster:first-child{grid-column:1/-1;min-height:480px}#offers .season-poster:first-child .season-copy{max-width:65%}#offers .season-poster:last-child:nth-child(even){grid-column:1/-1}}
 @media(max-width:740px){.process-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.process-step{padding:20px 12px;border-bottom:1px solid #d9dbdf}.process-step:nth-child(odd){padding-left:0}.process-step:nth-child(even){border-right:0}.process-num{font-size:38px;margin-bottom:16px}}
+
+.process-grid{position:relative}
+.process-line{position:absolute;top:-1px;left:0;right:0;height:2px;background:#d3542b;transform-origin:left;pointer-events:none}
+@media(max-width:999px),(prefers-reduced-motion:reduce){.process-line{display:none}}
