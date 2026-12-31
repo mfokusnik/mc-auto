@@ -80,6 +80,13 @@ def initialize():
             if additions:
                 services.extend(additions)
                 con.execute("UPDATE state SET site=%s, version=version+1 WHERE id=1", (Jsonb(site),))
+        if con.execute("INSERT INTO content_migrations(name) VALUES(%s) ON CONFLICT DO NOTHING RETURNING name",
+                       ('location-wording-v1',)).fetchone():
+            site = con.execute("SELECT site FROM state WHERE id=1 FOR UPDATE").fetchone()[0]
+            home = site.get('home', {})
+            if home.get('city') == 'Красноглинное · рядом с Обью':
+                home['city'] = 'Красноглинное'
+                con.execute("UPDATE state SET site=%s, version=version+1 WHERE id=1", (Jsonb(site),))
         return con.execute('SELECT key FROM state').fetchone()[0]
 
 
