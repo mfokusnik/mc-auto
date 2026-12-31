@@ -34,6 +34,10 @@ import "@fontsource-variable/manrope";
 import "@fontsource/oswald/cyrillic-700.css";
 import "@fontsource/oswald/latin-700.css";
 import "./site.css";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useGSAP } from "@gsap/react";
+gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 export type Row = Record<string, string>;
 type Site = { home: Row; contacts: Row } & Record<string, Row[]>;
@@ -812,17 +816,28 @@ function Contacts() {
   );
 }
 function Landing() {
+  const mainRef = useRef<HTMLElement>(null);
+  useGSAP(() => {
+    const mm = gsap.matchMedia();
+    mm.add("(min-width: 1000px) and (prefers-reduced-motion: no-preference)", () => {
+      gsap.fromTo(".process-line", {scaleX:0}, {scaleX:1,ease:"none",scrollTrigger:{trigger:".process-grid",start:"top 85%",end:"bottom 40%",scrub:0.45}});
+      gsap.utils.toArray<HTMLElement>(".repair-story .repair-copy").forEach(el => {
+        gsap.fromTo(el,{x:12},{x:0,ease:"none",scrollTrigger:{trigger:el,start:"top 90%",end:"center 55%",scrub:0.4}});
+      });
+    });
+    return () => mm.revert();
+  }, {scope:mainRef});
   const [filter, update] = useState({ value: "", id: 0 });
   return (
     <>
       <Header />
-      <main>
+      <main ref={mainRef}>
         <Hero choose={(value) => update((f) => ({ value, id: f.id + 1 }))} />
         <section className="block process-section">
           <div className="wrap">
             <span className="eyebrow">Порядок работы</span>
             <h2>От обращения <em>до ремонта</em></h2>
-            <div className="process-grid">
+            <div className="process-grid"><div className="process-line" aria-hidden="true"/>
               {[
                 ["01 · Обращение", "Расскажите мастеру о симптомах и назовите модель автомобиля."],
                 ["02 · Осмотр", "Уточните причину неисправности и перечень необходимых работ."],
