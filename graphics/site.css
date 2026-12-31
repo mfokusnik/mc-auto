@@ -1455,3 +1455,16 @@ main .season-weather{opacity:.16}
 #about .badge-hint{font-size:11px;color:#bfc7d3}
 @media(max-width:900px){.site-header .bar{min-height:68px}.site-header .bar nav.expanded{font-size:16px}}
 @media(max-width:740px){main .block{padding-block:52px}#about .badge-stage{padding:0}}
+
+
+#offers{background:radial-gradient(ellipse at 85% 0%,#3d4851 0%,transparent 55%),linear-gradient(145deg,#242a31,#171c22);color:#f6f7f8;border-bottom:0}
+#offers .season-grid{gap:20px}
+#offers .season-guide{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:18px;padding:clamp(24px,4vw,54px);background:#ffffff09;border:1px solid #ffffff24;border-radius:6px;color:#fff}
+#offers .season-guide h3{font:700 clamp(28px,3.4vw,48px)/1.12 Oswald,sans-serif;text-transform:uppercase}
+#offers .season-guide p{color:#c6cdd5;max-width:34em}
+#offers .season-phone{display:inline-flex;align-items:center;gap:10px;color:#ff9b76;font-weight:700}
+#offers .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));overflow:visible;padding:0;gap:20px}
+#offers .cards .card{width:100%;max-width:none;background:#ffffff0b;color:#f6f7f8;border:1px solid #ffffff20;border-top:2px solid #ff794a}
+#offers .card p{color:#c6cdd5}
+#offers .pager{display:none}
+#offers .season-copy a{color:#ffb18f}
