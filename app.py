@@ -67,6 +67,19 @@ def initialize():
                 if demos:
                     site['reviews'] = demos
                     con.execute("UPDATE state SET site=%s, version=version+1 WHERE id=1", (Jsonb(site),))
+        if con.execute("INSERT INTO content_migrations(name) VALUES(%s) ON CONFLICT DO NOTHING RETURNING name",
+                       ('tire-body-services-v1',)).fetchone():
+            site = con.execute("SELECT site FROM state WHERE id=1 FOR UPDATE").fetchone()[0]
+            services = site.setdefault('services', [])
+            existing = {r.get('id') for r in services}
+            titles = {r.get('title', '').strip().casefold() for r in services}
+            additions = [r for r in starter().get('services', [])
+                         if r.get('category') in ('Шиномонтаж', 'Кузовные работы')
+                         and r.get('id') not in existing
+                         and r.get('title', '').strip().casefold() not in titles]
+            if additions:
+                services.extend(additions)
+                con.execute("UPDATE state SET site=%s, version=version+1 WHERE id=1", (Jsonb(site),))
         return con.execute('SELECT key FROM state').fetchone()[0]
 
 
