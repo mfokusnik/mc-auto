@@ -1424,3 +1424,34 @@ main section[id]{scroll-margin-top:110px}
 .live .badge-hint{display:block}
 .model canvas:focus-visible{outline:2px solid #ff794a;outline-offset:4px}
 @media(max-width:740px){#about .about{grid-template-columns:1fr}.badge-stage{padding:18px 12px}.badge-coordinate{font-size:9px}}
+
+
+/* Editorial automotive design: fewer decorative surfaces, stronger hierarchy. */
+.site-header .bar{min-height:76px}
+.site-header .bar nav{font-size:13px;gap:clamp(12px,1.4vw,24px)}
+.site-header .dash-track{height:2px;background:#343940}
+.site-header .dash-fill{background:#ff561e}
+main .block{padding-block:clamp(64px,7vw,112px)}
+main .block h2{font-size:clamp(36px,3.7vw,66px);letter-spacing:-.035em}
+main .cta,main .outline{border-radius:5px}
+main .card{border-radius:6px}
+main .category-shortcuts button{border-radius:4px;font-size:13px;padding:10px 14px;min-height:40px}
+main .repair-story{border-radius:6px;background:#f4f5f7;gap:0}
+main .repair-copy h3{font-size:clamp(25px,2.6vw,40px);letter-spacing:-.025em}
+main .repair-art{background:radial-gradient(ellipse at 50% 40%,#39414b,#1c2128 76%)}
+main .repair-art svg{width:90%;height:auto}
+main .season-poster{border-radius:6px}
+main .season-weather{opacity:.16}
+#about{background:#191d23;border-bottom:0}
+#about:before{background:radial-gradient(ellipse at 75% 48%,#424952 0%,#252b32 38%,transparent 70%)}
+#about .about-copy h2{font-size:clamp(38px,4.4vw,72px)}
+#about .about-copy p{font-weight:450;line-height:1.75;font-size:clamp(16px,1.3vw,20px)}
+#about .about-copy .eyebrow{letter-spacing:.1em;font-size:11px}
+#about .about-copy .eyebrow i{width:20px;height:2px;background:#ff794a;transform:none}
+#about .badge-stage{border:0;border-radius:0;background:none;padding:12px}
+#about .badge-stage:before{inset:13%;border:1px solid #ffffff18;box-shadow:0 0 0 28px #ffffff04;background:none}
+#about .badge-stage:after,#about .badge-index,#about .badge-coordinate{display:none}
+#about .exhibit{width:min(100%,490px)}
+#about .badge-hint{font-size:11px;color:#bfc7d3}
+@media(max-width:900px){.site-header .bar{min-height:68px}.site-header .bar nav.expanded{font-size:16px}}
+@media(max-width:740px){main .block{padding-block:52px}#about .badge-stage{padding:0}}
