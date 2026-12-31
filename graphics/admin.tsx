@@ -1,0 +1,294 @@
+import { useState } from "react";
+import { motion } from "motion/react";
+import {
+  Home,
+  MapPin,
+  Wrench,
+  Images,
+  Users,
+  Tag,
+  MessageSquare,
+  HelpCircle,
+  Share2,
+  Box,
+  Download,
+  ArrowUp,
+  ArrowDown,
+  Trash2,
+  Pencil,
+  LogOut,
+  Check,
+  ArrowUpRight,
+  Plus,
+  ImagePlus,
+} from "lucide-react";
+import { data, Logo, Model, type Row } from "./main";
+const icons: Record<string, typeof Home> = {
+  home: Home,
+  contacts: MapPin,
+  services: Wrench,
+  works: Images,
+  team: Users,
+  offers: Tag,
+  reviews: MessageSquare,
+  faq: HelpCircle,
+  social: Share2,
+  brand: Box,
+};
+const { section: k, site, fields, version, token, current } = data;
+function Hidden({ id = "" }) {
+  return (
+    <>
+      <input name="token" type="hidden" value={token} />
+      <input name="version" type="hidden" value={version || 0} />
+      <input name="id" type="hidden" value={id} />
+    </>
+  );
+}
+function Brand() {
+  return (
+    <div className="panel brand">
+      <Model />
+      <div>
+        {[
+          ["logo.svg", "Векторный логотип"],
+          ["logo.png", "Логотип без фона"],
+          ["emblem.glb", "Модель с анимацией"],
+          ["intro.mp4", "Заставка"],
+          ["intro.webm", "Прозрачная заставка"],
+          ["contact.vcf", "Визитка"],
+          ["qr.png", "QR-код"],
+          ["brand.zip", "Скачать всё"],
+        ].map(([file, label]) =>
+          file === "qr.png" && !site.home.url ? (
+            <p key={file}>
+              Для QR-кода укажите ссылку на сайт в разделе «Главная».
+            </p>
+          ) : (
+            <a key={file} href={"/admin/download/" + file}>
+              <Download />
+              {label}
+              <small>{file.split(".")[1].toUpperCase()}</small>
+            </a>
+          ),
+        )}
+      </div>
+    </div>
+  );
+}
+function Field({ name, title }: { name: string; title: string }) {
+  const [value, set] = useState(current[name] || "");
+  const [photo, preview] = useState(
+    current[name] ? "/images/" + current[name] : "",
+  );
+  const media = ["photo", "before", "cover"].includes(name);
+  const attrs = {
+    name,
+    value,
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      set(e.target.value),
+    required:
+      name === "title" ||
+      (k === "faq" && name === "text") ||
+      (k === "social" && name === "url"),
+  };
+  if (media)
+    return (
+      <div className="media">
+        <label>
+          {title}
+          {photo && <img src={photo} alt="Предпросмотр" />}
+          <span>
+            <ImagePlus /> Выбрать фото
+          </span>
+          <input
+            name={name}
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (photo.startsWith("blob:")) URL.revokeObjectURL(photo);
+              preview(
+                file
+                  ? URL.createObjectURL(file)
+                  : current[name]
+                    ? "/images/" + current[name]
+                    : "",
+              );
+            }}
+          />
+        </label>
+        {current[name] && !photo.startsWith("blob:") && (
+          <label>
+            <input type="checkbox" name={"clear_" + name} />
+            {name === "cover" ? "Вернуть стандартную обложку" : "Убрать фото"}
+          </label>
+        )}
+      </div>
+    );
+  return (
+    <label>
+      {title}
+      {["intro", "about", "text", "hours", "email", "phone", "seo"].includes(
+        name,
+      ) ? (
+        <textarea {...attrs} rows={name === "about" ? 5 : 2} maxLength={4000} />
+      ) : (
+        <input
+          {...attrs}
+          type={["url", "map"].includes(name) ? "url" : "text"}
+          maxLength={250}
+        />
+      )}
+    </label>
+  );
+}
+function Entry({ row, i, n }: { row: Row; i: number; n: number }) {
+  return (
+    <form action={"/admin/" + k} method="post" className="entry">
+      <Hidden id={row.id} />
+      <a href={"?section=" + k + "&edit=" + row.id + "#editor"}>
+        <Pencil />
+        {row.title}
+        {row.price && <strong>{row.price}</strong>}
+      </a>
+      {i > 0 && (
+        <button name="action" value="up" aria-label="Выше">
+          <ArrowUp />
+        </button>
+      )}
+      {i < n - 1 && (
+        <button name="action" value="down" aria-label="Ниже">
+          <ArrowDown />
+        </button>
+      )}
+      <button
+        name="action"
+        value="delete"
+        aria-label="Удалить"
+        onClick={(e) => {
+          if (!confirm("Удалить запись?")) e.preventDefault();
+        }}
+      >
+        <Trash2 />
+      </button>
+    </form>
+  );
+}
+export default function Admin() {
+  const messages = data.messages.map((v) => (
+    <p role="status" key={v}>
+      {v}
+    </p>
+  ));
+  if (data.mode === "login")
+    return (
+      <main className="login">
+        <form method="post" action="/login" className="panel">
+          <Logo />
+          <h3>Вход для мастера</h3>
+          {messages}
+          <Hidden />
+          <label>
+            Пароль
+            <input
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              required
+            />
+          </label>
+          <button className="cta">
+            Войти <ArrowUpRight />
+          </button>
+        </form>
+      </main>
+    );
+  const single = ["home", "contacts"].includes(k),
+    rows = single ? [] : site[k] || [];
+  const title = (key: string) => fields[key]?.[0] || "Фирменный стиль";
+  return (
+    <div className="admin">
+      <aside>
+        <Logo />
+        <nav>
+          {Object.entries(icons).map(([key, I]) => (
+            <a
+              key={key}
+              className={key === k ? "selected" : ""}
+              href={"?section=" + key}
+            >
+              <I />
+              {title(key)}
+            </a>
+          ))}
+        </nav>
+      </aside>
+      <motion.main initial={{ y: 8 }} animate={{ y: 0 }}>
+        <div className="toolbar">
+          <a href="/" target="_blank">
+            Открыть сайт <ArrowUpRight />
+          </a>
+          <form method="post" action="/logout">
+            <Hidden />
+            <button>
+              <LogOut /> Выйти
+            </button>
+          </form>
+        </div>
+        <div className="sectionTitle">
+          <h2>{title(k)}</h2>
+          {!single && k !== "brand" && (
+            <a
+              className="cta black"
+              href={current?.id ? "?section=" + k + "#editor" : "#editor"}
+            >
+              <Plus />
+              Добавить
+            </a>
+          )}
+        </div>
+        {messages}
+        {k === "brand" ? (
+          <Brand />
+        ) : (
+          <>
+            {!single && (
+              <>
+                {rows.length ? (
+                  rows.map((r, i) => (
+                    <Entry key={r.id} row={r} i={i} n={rows.length} />
+                  ))
+                ) : (
+                  <p>Пока нет записей. Раздел скрыт.</p>
+                )}
+              </>
+            )}
+            <form
+              method="post"
+              action={"/admin/" + k}
+              id="editor"
+              encType="multipart/form-data"
+              className="panel"
+            >
+              {!single && (
+                <h3>{current.id ? "Редактирование" : "Новая запись"}</h3>
+              )}
+              <Hidden id={current.id} />
+              {Object.entries(fields[k][1]).map(([name, title]) => (
+                <Field key={name} name={name} title={title} />
+              ))}
+              <div className="actions">
+                <button className="cta">
+                  <Check />
+                  Сохранить на сайте
+                </button>
+                {current.id && <a href={"?section=" + k}>Отмена</a>}
+              </div>
+            </form>
+          </>
+        )}
+      </motion.main>
+    </div>
+  );
+}

@@ -1,12 +1,54 @@
 services:
+  init:
+    image: postgres:17-alpine
+    user: root
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        if [ ! -s /keys/password ]; then
+          umask 077
+          head -c 36 /dev/urandom | base64 > /keys/temp
+          mv /keys/temp /keys/password
+        fi
+        chmod 444 /keys/password
+    volumes:
+      - keys:/keys
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    environment:
+      POSTGRES_DB: mcauto
+      POSTGRES_USER: garage
+      POSTGRES_PASSWORD_FILE: /keys/password
+    volumes:
+      - keys:/keys:ro
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "garage", "-d", "mcauto", "-h", "127.0.0.1"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
   site:
     build: .
     restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
       - "127.0.0.1:8080:8000"
     volumes:
       - garage:/app/data
+      - keys:/keys:ro
     environment:
+      PGHOST: db
+      PGDATABASE: mcauto
+      PGUSER: garage
+      DB_PASSWORD_FILE: /keys/password
       HTTPS_ONLY: ${HTTPS_ONLY:-0}
 volumes:
   garage:
+  postgres:
+  keys:

@@ -2,7 +2,8 @@ import io
 import json
 import os
 import secrets
-import sqlite3
+import psycopg
+from psycopg.types.json import Jsonb
 import time
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -16,37 +17,40 @@ from emblem import emblem
 from brand import download
 
 app = Flask(__name__)
+app.json.sort_keys = False
+app.jinja_env.policies["json.dumps_kwargs"] = {"sort_keys": False}
 root = Path(os.environ.get('DATA_DIR', 'data')).resolve()
 root.mkdir(exist_ok=True, parents=True)
-db = root / 'garage.sqlite'
+
 app.config.update(MAX_CONTENT_LENGTH=20*1024*1024, SESSION_COOKIE_SAMESITE='Lax',
                   SESSION_COOKIE_SECURE=os.getenv('HTTPS_ONLY') == '1',
                   PERMANENT_SESSION_LIFETIME=43200)
 
 def connect():
-    return sqlite3.connect(db, timeout=10)
+    password_file = os.getenv('DB_PASSWORD_FILE')
+    auth = {'password': Path(password_file).read_text().strip()} if password_file else {}
+    return psycopg.connect(os.getenv('DATABASE_URL',''), connect_timeout=10, **auth)
 
 with connect() as con:
-    con.executescript('''
-    CREATE TABLE IF NOT EXISTS state(id INTEGER PRIMARY KEY, version INTEGER, site TEXT, key TEXT, auth TEXT);
-    CREATE TABLE IF NOT EXISTS attempts(t REAL);
-    ''')
+    con.execute("SELECT pg_advisory_xact_lock(421093)")
+    con.execute("CREATE TABLE IF NOT EXISTS state(id INTEGER PRIMARY KEY, version BIGINT, site JSONB, key TEXT, auth TEXT)")
+    con.execute("CREATE TABLE IF NOT EXISTS attempts(t DOUBLE PRECISION)")
     if not con.execute('SELECT 1 FROM state').fetchone():
         password = secrets.token_urlsafe(18)
         with open(root/'admin-password','x', opener=lambda p,f: os.open(p,f,0o600)) as f:
             f.write(password+'\n')
-        con.execute("INSERT INTO state VALUES(1,0,'{}',?,?)",
+        con.execute("INSERT INTO state VALUES(1,0,'{}',%s,%s)",
                     (secrets.token_hex(32), generate_password_hash(password)))
         del password
     app.secret_key = con.execute('SELECT key FROM state').fetchone()[0]
 
 sections = {
-    'home': ('Главная', {'name':'Название', 'city':'Город или район', 'intro':'Текст на первом экране',
+    'home': ('Главная', {'name':'Название', 'city':'Город или район', 'headline':'Заголовок на обложке', 'intro':'Текст на первом экране',
                          'cover':'Обложка сайта · горизонтальное фото, главный объект справа',
                          'about':'О мастерской', 'seo':'Описание для поиска', 'url':'Адрес сайта для QR-кода'}),
     'contacts': ('Контакты', {'address':'Адрес','map':'Ссылка на карту','hours':'Режим работы',
                               'phone':'Телефоны, по одному в строке','email':'Почта, по одному адресу в строке'}),
-    'services': ('Услуги и цены', {'title':'Услуга','text':'Описание','price':'Цена, например «от 1 500 ₽»'}),
+    'services': ('Услуги и цены', {'title':'Услуга','text':'Описание','price':'Цена, например «от 1 500 ₽»','category':'Категория'}),
     'works': ('Наши работы', {'title':'Заголовок','text':'Что сделали','photo':'Фото или результат','before':'Фото до ремонта'}),
     'team': ('Мастера', {'title':'Имя','text':'Специализация','photo':'Портрет'}),
     'offers': ('Акции', {'title':'Название','text':'Условия и сроки','photo':'Обложка'}),
@@ -60,7 +64,7 @@ defaults = {'name':'МС АВТО','intro':''}
 def read():
     with connect() as c:
         v, raw = c.execute('SELECT version,site FROM state').fetchone()
-    return v, {'home':defaults.copy(),'contacts':{},**json.loads(raw)}
+    return v, {'home':defaults.copy(),'contacts':{},**raw}
 
 def protected(fn):
     @wraps(fn)
@@ -77,7 +81,7 @@ def check():
 
 @app.after_request
 def headers(resp):
-    resp.headers['Content-Security-Policy'] = "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+    resp.headers['Content-Security-Policy'] = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
     resp.headers['X-Content-Type-Options'] = 'nosniff'
     if request.path.startswith(('/admin','/login')):
         resp.headers['Cache-Control'] = 'no-store'
@@ -87,7 +91,11 @@ def headers(resp):
 @app.get('/')
 def index():
     _, s = read()
-    return render_template('index.html', s=s,h=s['home'],c=s['contacts'],sections=sections)
+    return page('site', s)
+
+def page(mode, s, **extra):
+    return render_template('index.html', s=s, data=dict(mode=mode, site=s, **extra),
+                           h=s['home'], sections=sections)
 
 @app.get('/emblem.svg')
 def logo():
@@ -104,7 +112,7 @@ def login():
     session.setdefault('token',secrets.token_urlsafe())
     if request.method == 'POST':
         with connect() as c:
-            c.execute('DELETE FROM attempts WHERE t<?',(time.time()-300,))
+            c.execute('DELETE FROM attempts WHERE t<%s',(time.time()-300,))
             if c.execute('SELECT COUNT(*) FROM attempts').fetchone()[0] >= 10:
                 return 'Слишком много попыток. Подождите пять минут.',429
             if check_password_hash(c.execute('SELECT auth FROM state').fetchone()[0],request.form['password']):
@@ -113,9 +121,9 @@ def login():
                 session.update(admin=True,token=secrets.token_urlsafe())
                 c.execute('DELETE FROM attempts')
                 return redirect('/admin')
-            c.execute('INSERT INTO attempts VALUES(?)',(time.time(),))
+            c.execute('INSERT INTO attempts VALUES(%s)',(time.time(),))
         flash('Неверный пароль')
-    return render_template('admin.html', login=True)
+    return page('login', {'home':defaults}, token=session['token'])
 
 @app.post('/logout')
 def logout():
@@ -131,9 +139,9 @@ def admin():
         abort(404)
     item = request.args.get('edit')
     rows = s.get(key,[])
-    current = s[key] if key in single else next((r for r in rows if r['id']==item),{})
-    return render_template('admin.html', k=key,sections=sections,s=s,current=current,
-                           rows=rows,single=single,version=version)
+    return page('admin',s,section=key,version=version,fields=sections,
+                current=next((r for r in rows if r['id']==item),{}) if key not in single else s[key],
+                token=session['token'])
 
 def upload(file):
     with Image.open(file,formats=['JPEG','PNG','WEBP']) as im:
@@ -205,8 +213,8 @@ def save(key):
         except (ValueError, OSError, UnidentifiedImageError, Image.DecompressionBombError):
             return 'Проверьте название, ссылки (http или https) и фото (JPEG, PNG, WebP до 24 Мп). Вернитесь назад и исправьте данные.',400
     with connect() as c:
-        if not c.execute('UPDATE state SET site=?, version=version+1 WHERE version=?',
-                         (json.dumps(s,ensure_ascii=False),version)).rowcount:
+        if not c.execute('UPDATE state SET site=%s, version=version+1 WHERE version=%s',
+                         (Jsonb(s),version)).rowcount:
             return 'Данные уже изменились. Обновите страницу.',409
     for field in ('photo','before','cover'):
         if old.get(field) and old[field] not in json.dumps(s):

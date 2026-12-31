@@ -7,6 +7,19 @@ from PIL import Image
 
 tmp = tempfile.TemporaryDirectory()
 os.environ['DATA_DIR']=tmp.name
+import psycopg
+import secrets
+import atexit
+
+# Own schema per run, no reads or writes to the application's tables.
+schema = 'mc_test_' + secrets.token_hex(8)
+db = psycopg.connect(os.getenv("DATABASE_URL", ""), autocommit=True)
+db.execute(f'CREATE SCHEMA {schema}')
+def cleanup():
+    db.execute(f'DROP SCHEMA {schema} CASCADE')
+    db.close()
+atexit.register(cleanup)
+os.environ['DATABASE_URL']=psycopg.conninfo.make_conninfo(os.getenv("DATABASE_URL",""),options=f'-c search_path={schema}')
 from app import app, read, root, connect
 
 
@@ -46,7 +59,7 @@ class Garage(unittest.TestCase):
         f=BytesIO()
         Image.new('RGB',(150,150)).save(f,format='PNG')
         self.post('/admin/works',title='test',photo=(BytesIO(f.getvalue()),'x.png'),before=(BytesIO(f.getvalue()),'y.png'))
-        self.assertIn('class="compare"',self.client.get('/').text)
+        self.assertIn(read()[1]['works'][0]['before'],self.client.get('/').text)
         item=read()[1]['works'][0]
         self.assertTrue((root/item['photo']).exists())
         self.post('/admin/works',id=item['id'],action='delete')
@@ -65,15 +78,15 @@ class Garage(unittest.TestCase):
         self.assertIn(b'webm',z.read('intro.webm')[:64])
 
     def test_landing(self):
-        self.assertNotIn('class="dock"', self.client.get('/').text)
+        self.assertNotIn('href="tel:', self.client.get('/').text)
         self.post('/admin/contacts', phone='+70000000000', map='https://example.org/map')
         self.assertEqual(self.post('/admin/faq',title='Как записаться?',text='').status_code,400)
         self.post('/admin/faq',title='Как записаться?',text='Позвоните нам')
         for i in range(5):
             self.post('/admin/services',title=f'Услуга {i}',text='Описание')
         page = self.client.get('/').text
-        for fragment in ('class="dock"', 'href="tel:+70000000000"', 'https://example.org/map',
-                         'Позвоните нам', 'type="search"', 'href="#faq"'):
+        for fragment in ('id="services"', 'href="tel:+70000000000"', 'https://example.org/map',
+                         'Позвоните нам', 'id="faq"'):
             self.assertIn(fragment,page)
 
     def test_cover(self):
@@ -92,4 +105,4 @@ class Garage(unittest.TestCase):
         self.assertFalse((root/first).exists())
         self.post('/admin/home',clear_cover='on')
         self.assertFalse((root/second).exists())
-        self.assertNotIn('hero custom',self.client.get('/').text)
+        self.assertNotIn(second,self.client.get('/').text)

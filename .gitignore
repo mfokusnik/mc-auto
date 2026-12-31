@@ -8,3 +8,6 @@ node_modules/
 static/viewer.js
 static/emblem.glb
 generated_images/
+static/dist/
+*.dump
+*.sqlite

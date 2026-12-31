@@ -1,90 +1,30 @@
 <!doctype html>
 <html lang="ru">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="{{h.seo or h.intro}}">
-<title>{{h.name}} — Автосервис{% if h.city %} · {{h.city}}{% endif %}</title>
+<title>{{h.name}} — {{'Автосервис' if data.mode=='site' else 'Управление'}}{% if h.city %} · {{h.city}}{% endif %}</title>
 <link rel="icon" href="/emblem.svg">
-<link rel="stylesheet" href="/static/style.css">
-<script defer src="/static/ui.js"></script>
-{% macro icon(name) -%}
-<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<path d="{{ {'phone':'M5 3h4l2 5-3 2q2 4 6 6l2-3 5 2v4q0 3-4 2Q6 18 3 7Q2 3 5 3Z','pin':'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0','clock':'M22 12A10 10 0 1 1 2 12a10 10 0 1 1 20 0M12 6v6l4 2','down':'M12 4v16M5 13l7 7 7-7','search':'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6','route':'M3 11L21 3l-8 18-2-8Z'}[name] }}"/></svg>
-{%- endmacro %}
-{% set tel=c.phone.splitlines()[0] if c.phone else '' %}
-{% set contact=c.values()|select|list or s.social %}
-{% set nav=['services','works','team','offers','reviews','faq'] %}
-{% set filled=contact or h.about or s.services or s.works or s.team or s.offers or s.reviews or s.faq %}
-<body class="landing {{'empty' if not filled}}">
-<header><div class="wrap bar">
-<a class="word" href="/"><img width="58" height="58" src="/emblem.svg" alt="">{{h.name}}</a>
-{% if filled %}
-<nav>{% for k in nav if s[k] %}<a href="#{{k}}">{{'Вопросы' if k=='faq' else sections[k][0]}}</a>{% endfor %}
-{% if h.about %}<a href="#about">О нас</a>{% endif %}
-{% if contact %}<a href="#contacts">Контакты</a>{% endif %}</nav>
-{% endif %}
-{% if tel %}<a class="phone" href="tel:{{tel}}">{{icon('phone')}} {{tel}}</a>{% else %}<span class="marks" aria-hidden="true"></span>{% endif %}
-</div></header>
-<main>
-<div class="hero{{' custom' if h.cover}}">
-{% if h.cover %}<img class="cover" src="/images/{{h.cover}}" fetchpriority="high" alt="">{% endif %}
-<div class="wrap stage">
-<div class="copy">
-<div class="label"><i></i> Автосервис{% if h.city %} · {{h.city}}{% endif %}</div>
-<h1>{% if h.name=='МС АВТО' %}МС <em>АВТО</em>{% else %}{{h.name}}{% endif %}</h1>
-{% if h.intro %}<p>{{h.intro}}</p>{% elif not filled %}<p>Скоро здесь появятся услуги и цены.</p>{% endif %}
-<div class="actions">
-{% if tel %}<a class="btn" href="tel:{{tel}}">{{icon('phone')}} Позвонить</a>{% elif contact %}<a class="btn" href="#contacts">Контакты {{icon('down')}}</a>{% endif %}
-{% if s.services %}<a class="btn ghost" href="#services">Услуги и цены {{icon('down')}}</a>{% elif c.map %}<a class="btn ghost" href="{{c.map}}">{{icon('route')}} Маршрут</a>{% endif %}
-</div></div></div></div>
-{% if c.address or c.hours or c.map %}
-<div class="strip"><div class="wrap facts">
-{% if c.address %}<div>{{icon('pin')}}<div><small>Адрес</small>{{c.address}}</div></div>{% endif %}
-{% if c.hours %}<div>{{icon('clock')}}<div><small>Режим работы</small>{{c.hours}}</div></div>{% endif %}
-{% if c.map %}<a href="{{c.map}}">{{icon('route')}} Построить маршрут</a>{% endif %}
-</div></div>
-{% endif %}
-{% for k in nav if s[k] %}
-<section class="wrap" id="{{k}}">
-<div class="section-head"><h2>{{sections[k][0]}}</h2>
-{% if k=='services' and s.services|length>4 %}
-<div class="find" hidden>{{icon('search')}}<input type="search" aria-label="Поиск по услугам" placeholder="Найти услугу"></div>
-{% endif %}</div>
-{% if k in ('services','faq') %}
-<div class="list">
-{% for r in s[k] %}
-{% if r.text %}<details class="service"><summary><span>{{r.title}}</span>{% if r.price %}<strong>{{r.price}}</strong>{% endif %}</summary>
-<p>{{r.text}}</p>
-{% if k=='services' and tel %}<a href="tel:{{tel}}">{{icon('phone')}} Обсудить с мастером</a>{% endif %}
-</details>
-{% else %}<div class="service"><span>{{r.title}}</span>{% if r.price %}<strong>{{r.price}}</strong>{% endif %}</div>{% endif %}
-{% endfor %}
-<p id="{{k}}-empty" hidden>Ничего не найдено. Попробуйте другое название{% if tel %} или <a href="tel:{{tel}}">позвоните мастеру</a>{% endif %}.</p>
+<link rel="stylesheet" href="/static/dist/site.css">
+{% if data.mode=='site' %}<link rel="preload" as="image" href="{{'/images/'+h.cover if h.cover else '/static/studio.webp'}}">{% endif %}
+<script type="module" src="/static/dist/site.js"></script>
+</head>
+<body>
+<script id="data" type="application/json">{{dict(data, messages=get_flashed_messages())|tojson}}</script>
+<div id="root">
+{% if data.mode=='site' %}
+<div class="fallback">
+<h1>{{h.name}}</h1><p>{{h.intro}}</p>
+{% for phone in s.contacts.get('phone','').splitlines() %}<a href="tel:{{phone}}">{{phone}}</a>{% endfor %}
+<p>{{s.contacts.address}} {{s.contacts.hours}}</p>
+{% if s.contacts.map %}<a href="{{s.contacts.map}}">Маршрут</a>{% endif %}
+{% for k in ['services','works','team','offers','reviews','faq','social'] if s[k] %}
+<section id="{{k}}"><h2>{{sections[k][0]}}</h2>
+{% for row in s[k] %}<h3>{{row.title}} {{row.price}}</h3><p>{{row.text}}</p>
+{% if row.url %}<a href="{{row.url}}">{{row.title}}</a>{% endif %}{% endfor %}
+</section>{% endfor %}
+<p>{{h.about}}</p></div>
+{% else %}<noscript>Для управления сайтом включите JavaScript.</noscript>{% endif %}
 </div>
-{% else %}
-<div class="grid">
-{% for r in s[k] %}<article>
-{% if r.photo and r.before %}
-<div class="compare"><span class="tag">До</span><span class="tag after">После</span><img loading="lazy" src="/images/{{r.photo}}" alt="После"><img loading="lazy" src="/images/{{r.before}}" alt="До" class="before"><input type="range" aria-label="Сравнить до и после" value="50"></div>
-{% elif r.photo or r.before %}<img loading="lazy" src="/images/{{r.photo or r.before}}" alt="{{r.title}}">{% endif %}
-<div class="caption">{% if k=='works' %}<small>РАБОТА / {{'%02d'|format(loop.index)}}</small>{% endif %}<h3>{{r.title}}</h3>{% if r.text %}<p>{{r.text}}</p>{% endif %}</div>
-{% if r.price %}<strong>{{r.price}}</strong>{% endif %}
-{% if r.url %}<a href="{{r.url}}">Источник</a>{% endif %}
-</article>{% endfor %}</div>{% endif %}</section>
-{% endfor %}
-{% if h.about %}<section class="wrap story" id="about">
-<div><h2>О мастерской</h2><p>{{h.about}}</p></div>
-{% include 'model.html' %}</section>{% endif %}
-{% if contact %}<section class="wrap" id="contacts"><h2>Контакты</h2>
-<div class="grid"><div>{% if c.address %}<h3>{{c.address}}</h3>{% endif %}<p>{{c.hours}}</p>
-{% if c.map %}<a class="btn" href="{{c.map}}">{{icon('route')}} Как проехать</a>{% endif %}</div>
-<div>{% for field,prefix in [('phone','tel:'),('email','mailto:')] %}{% for v in c.get(field,'').splitlines() if v %}<a class="line" href="{{prefix}}{{v}}">{{v}}</a>{% endfor %}{% endfor %}</div>
-<div>{% for link in s.social %}<a class="line" href="{{link.url}}">{{link.title}}</a>{% endfor %}</div></div></section>{% endif %}
-</main>
-<footer><div class="wrap bar"><span>© {{h.name}}</span><a href="/admin">Вход для мастера</a></div></footer>
-{% if tel or c.map %}
-<div class="dock" hidden>
-{% if tel %}<a class="btn" href="tel:{{tel}}">{{icon('phone')}} Позвонить</a>{% endif %}
-{% if c.map %}<a class="btn ghost" href="{{c.map}}">{{icon('route')}} Маршрут</a>{% endif %}
-</div>{% endif %}
 </body></html>
