@@ -432,7 +432,7 @@ function Hero({ choose }: { choose: (cat: string) => void }) {
                           href="#services"
                           onClick={() => choose("")}
                         >
-                          Услуги и цены <ArrowDown />
+                          Рассчитать ремонт <ArrowDown />
                         </a>
                       ) : (
                         route
@@ -545,7 +545,21 @@ function Accordion({ r, service = false }: { r: Row; service?: boolean }) {
     </article>
   );
 }
-function Prices({ initial }: { initial: string }) {
+const rub = (n:number) => n.toLocaleString("ru-RU")+" ₽";
+function amount(price:string) {
+  const m = (price || "").trim().match(/^(?:от\s+)?(\d+(?:[ \u00a0\u202f]\d{3})*)(?:\s*(?:₽|руб\.?))?$/i);
+  return m ? Number(m[1].replace(/\s/g,"")) : null;
+}
+function Calculator({chosen,change}:{chosen:Record<string,number>;change:(id:string,n:number)=>void}) {
+  const [car,setCar]=useState("");
+  const [status,setStatus]=useState("");
+  const rows=s.services.filter(r=>chosen[r.id]>0);
+  const total=rows.reduce((sum,r)=>sum+(amount(r.price)??0)*chosen[r.id],0);
+  const unknown=rows.some(r=>amount(r.price)===null);
+  const summary=()=>["МС АВТО — предварительный расчёт",car&&"Автомобиль: "+car,...rows.map(r=>r.title+" × "+chosen[r.id]+" — "+(amount(r.price)===null?"уточнить":rub(amount(r.price)!*chosen[r.id]))),"Работы: от "+rub(total)+(unknown?" + работы по согласованию":""),"Запчасти отдельно. Итог согласовывается с мастером."].filter(Boolean).join("\n");
+  return <aside className="calc-panel" id="calculator"><span className="eyebrow">Ваш автомобиль / 01</span><h3>Расчёт ремонта</h3><p>Добавьте работы из прайса или выберите узел автомобиля.</p><input aria-label="Марка и модель автомобиля" placeholder="Марка и модель (необязательно)" value={car} onChange={e=>setCar(e.target.value)}/>{rows.length?rows.map(r=><div className="calc-row" key={r.id}><div><strong>{r.title}</strong><small>{r.unit} · {r.price||"По согласованию"}</small></div><div className="calc-qty"><button aria-label={"Уменьшить: "+r.title} onClick={()=>change(r.id,chosen[r.id]-1)}>−</button><span>{chosen[r.id]}</span><button aria-label={"Увеличить: "+r.title} disabled={chosen[r.id]>=99} onClick={()=>change(r.id,chosen[r.id]+1)}>+</button></div></div>):<p className="calc-empty">Пока нет выбранных работ</p>}<div className="calc-total"><small>Предварительно за работу</small><strong aria-live="polite">от {rub(total)}</strong>{unknown&&<small>+ услуги с ценой по согласованию</small>}</div><p className="note">Запчасти отдельно. Итог зависит от автомобиля и согласовывается с мастером.</p><button className="cta" disabled={!rows.length} onClick={async()=>{try{await navigator.clipboard.writeText(summary());setStatus("Расчёт скопирован");}catch{setStatus("Не удалось скопировать. Используйте печать.");}}}>Скопировать расчёт</button><button className="outline" disabled={!rows.length} onClick={()=>window.print()}>Печать / PDF</button>{phone&&<a className="outline" href={tel}>Обсудить с мастером</a>}<button className="calc-clear" disabled={!rows.length} onClick={()=>rows.forEach(r=>change(r.id,0))}>Очистить расчёт</button><small role="status">{status}</small></aside>;
+}
+function Prices({ initial,chosen,change }: { initial: string;chosen:Record<string,number>;change:(id:string,n:number)=>void }) {
   const [q, query] = useState(""),
     [cat, select] = useState(initial);
   const cats = [...new Set(s.services.map((v) => v.category).filter(Boolean))];
@@ -604,8 +618,9 @@ function Prices({ initial }: { initial: string }) {
         </select>
         <span>Найдено {results.length}</span>
       </div>
+      <div className="calc-layout"><div className="calc-catalog">
       {results.slice(0, limit).map((r) => (
-        <Accordion r={r} key={r.id} service />
+        <div className="calc-service" key={r.id}><Accordion r={r} service /><button className="calc-add" aria-pressed={!!chosen[r.id]} aria-label={"Добавить в расчёт: "+r.title} onClick={()=>change(r.id,(chosen[r.id]||0)?0:1)}>{chosen[r.id]?"✓":"+"}</button></div>
       ))}
       {results.length > limit && (
         <button className="outline more" onClick={() => show(limit + 16)}>
@@ -623,6 +638,7 @@ function Prices({ initial }: { initial: string }) {
           Нет совпадений · Очистить поиск
         </button>
       )}
+      </div><Calculator chosen={chosen} change={change}/></div>
     </>
   );
 }
@@ -840,6 +856,8 @@ function Landing() {
     return () => mm.revert();
   }, {scope:mainRef});
   const [filter, update] = useState({ value: "", id: 0 });
+  const [chosen,setChosen]=useState<Record<string,number>>({});
+  const change=(id:string,n:number)=>setChosen(old=>({...old,[id]:Math.max(0,Math.min(99,n))}));
   return (
     <>
       <Header />
@@ -871,7 +889,7 @@ function Landing() {
           >
             <div className="wrap">
               {key === "services" ? (
-                <Prices key={filter.id} initial={filter.value} />
+                <Prices key={filter.id} initial={filter.value} chosen={chosen} change={change} />
               ) : key === "about" ? (
                 <div className="about">
                   <div className="about-copy">
