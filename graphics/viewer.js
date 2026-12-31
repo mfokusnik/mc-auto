@@ -1,15 +1,25 @@
 import * as T from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {createBadge} from './model.js';
 
 export function start(box){
   const canvas=box.querySelector('canvas');
   const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.75));
+  renderer.toneMapping=T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=1.12;
   const scene=new T.Scene(), camera=new T.OrthographicCamera(-3.32,3.32,3.32,-3.32,.1,25);
   camera.position.z=10;
+  const pmrem=new T.PMREMGenerator(renderer);
+  const room=new RoomEnvironment();
+  const environment=pmrem.fromScene(room,.04);
+  scene.environment=environment.texture;
+  scene.environmentIntensity=.85;
+  room.dispose();
+  pmrem.dispose();
   const {root,pose}=createBadge();
-  scene.add(root,new T.HemisphereLight(0xe1edff,0x888795,2.15));
-  for (const [x,y,z,color,power] of [[-4,6,4,0xffffff,3],[4,1,4,0xa6cbff,2.4],[0,-4,2,0xff9052,1.7]]){
+  scene.add(root,new T.HemisphereLight(0xe1edff,0x888795,0.75));
+  for (const [x,y,z,color,power] of [[-4,6,4,0xffffff,2.6],[4,1,4,0xc5ddff,1.4],[0,-4,2,0xffb18b,.8]]){
     const light=new T.DirectionalLight(color,power);
     light.position.set(x,y,z);
     scene.add(light);
