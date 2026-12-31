@@ -47,7 +47,7 @@
 {% if current[field] %}<img width="110" src="/images/{{current[field]}}" alt="Текущее фото">{% endif %}
 <input type="file" name="{{field}}" accept="image/jpeg,image/png,image/webp">
 {% elif field in ('text','intro','about','hours','phone','email','seo') %}
-<textarea maxlength="4000" rows="{{5 if field in ('text','about') else 2}}" name="{{field}}">{{current[field]}}</textarea>
+<textarea {{ "required" if k=="faq" }} maxlength="4000" rows="{{5 if field in ('text','about') else 2}}" name="{{field}}">{{current[field]}}</textarea>
 {% else %}<input type="{{'url' if field in ('url','map') else 'text'}}" name="{{field}}" value="{{current[field]}}" maxlength="250" {{'required' if field=='title' or (k=='social' and field=='url')}}>
 {% endif %}</label>
 {% if field in ('photo','before') and current[field] %}<label><input type="checkbox" name="clear_{{field}}">Убрать фото</label>{% endif %}

@@ -7,11 +7,13 @@ from PIL import Image
 
 tmp = tempfile.TemporaryDirectory()
 os.environ['DATA_DIR']=tmp.name
-from app import app, read, root
+from app import app, read, root, connect
 
 
 class Garage(unittest.TestCase):
     def setUp(self):
+        with connect() as c:
+            c.execute("UPDATE state SET site='{}',version=0")
         self.client=app.test_client()
         self.client.get('/login')
         self.post('/login',password=(root/'admin-password').read_text().strip())
@@ -60,3 +62,15 @@ class Garage(unittest.TestCase):
             Image.open(BytesIO(z.read(name))).verify()
         self.assertIn(b'ftyp',z.read('intro.mp4')[:32])
         self.assertIn(b'webm',z.read('intro.webm')[:64])
+
+    def test_landing(self):
+        self.assertNotIn('class="dock"', self.client.get('/').text)
+        self.post('/admin/contacts', phone='+70000000000', map='https://example.org/map')
+        self.assertEqual(self.post('/admin/faq',title='Как записаться?',text='').status_code,400)
+        self.post('/admin/faq',title='Как записаться?',text='Позвоните нам')
+        for i in range(5):
+            self.post('/admin/services',title=f'Услуга {i}',text='Описание')
+        page = self.client.get('/').text
+        for fragment in ('class="dock"', 'href="tel:+70000000000"', 'https://example.org/map',
+                         'Позвоните нам', 'type="search"', 'href="#faq"'):
+            self.assertIn(fragment,page)

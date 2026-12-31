@@ -50,6 +50,7 @@ sections = {
     'team': ('Мастера', {'title':'Имя','text':'Специализация','photo':'Портрет'}),
     'offers': ('Акции', {'title':'Название','text':'Условия и сроки','photo':'Обложка'}),
     'reviews': ('Отзывы', {'title':'Автор','text':'Отзыв','url':'Ссылка на источник'}),
+    'faq': ('Частые вопросы', {'title':'Вопрос','text':'Ответ'}),
     'social': ('Соцсети', {'title':'Название','url':'Ссылка'}),
 }
 single = ('home','contacts')
@@ -193,7 +194,7 @@ def save(key):
                     row['name'] = row['name'] or defaults['name']
                 s[key]=row
             else:
-                if not row['title'] or (key=='social' and not row['url']):
+                if not row['title'] or (key=='faq' and not row['text']) or (key=='social' and not row['url']):
                     raise ValueError()
                 row['id'] = item or secrets.token_hex(8)
                 if item:

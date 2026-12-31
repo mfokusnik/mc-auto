@@ -6,11 +6,24 @@ document.querySelectorAll('.compare input').forEach(slider => {
 document.querySelectorAll('[value=delete]').forEach(button => {
   button.onclick = () => confirm('Удалить запись с сайта?');
 });
-const badge = document.querySelector('.badge');
-if (badge && matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches) {
-  badge.onpointermove = e => {
-    const x = e.offsetX / badge.width - .5, y = e.offsetY / badge.height - .5;
-    badge.style.transform = 'perspective(850px) rotateY('+x*18+'deg) rotateX('+(-y*18)+'deg)';
+const find = document.querySelector('.find');
+if (find) {
+  find.hidden = false;
+  const input = find.querySelector('input');
+  const lower = text => text.toLowerCase().replaceAll('ё', 'е');
+  const services = [...document.querySelectorAll('#services .service')].map(row => [
+    row, lower(row.querySelector('span').textContent + ' ' + (row.querySelector('p')?.textContent || ''))
+  ]);
+  input.oninput = () => {
+    const words = lower(input.value.trim()).split(/\s+/);
+    for (const [row, text] of services) row.hidden = !words.every(word => text.includes(word));
+    document.querySelector('#services-empty').hidden = services.some(([row]) => !row.hidden);
   };
-  badge.onpointerleave = () => badge.style.transform = '';
+}
+const dock = document.querySelector('.dock');
+if (dock && 'IntersectionObserver' in window) {
+  const hero = document.querySelector('.hero');
+  new IntersectionObserver(([entry]) => {
+    dock.hidden = entry.isIntersecting;
+  }).observe(hero);
 }
