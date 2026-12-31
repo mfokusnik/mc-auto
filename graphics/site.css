@@ -1378,3 +1378,16 @@ main > .block:nth-of-type(2) .card {width:100%;}
 @keyframes repair-scan{50%{transform:translateX(300px)}}
 @media(max-width:740px){.repair-story,.repair-story:nth-child(even){grid-template-columns:1fr}.repair-story:nth-child(even)>:first-child{order:0}.repair-art{min-height:220px}}
 @media(prefers-reduced-motion:reduce){.repair-art *{animation:none!important}}
+
+
+/* Scroll is the timeline; never compete with a looping CSS animation. */
+.repair-art .repair-spin,.repair-art .repair-flow,.repair-art .repair-spring,.repair-art .repair-scan{animation:none;will-change:auto}
+.repair-art .repair-spin{transform-box:fill-box;transform-origin:center}
+.repair-art .repair-spring{transform-box:fill-box;transform-origin:center top}
+.season-art img{transition:none}
+.season-weather{position:absolute;inset:0;pointer-events:none;opacity:.36}
+.season-winter .season-weather{background-image:radial-gradient(circle,#fff 0 1.5px,transparent 2px),radial-gradient(circle,#fff 0 1px,transparent 2px);background-size:43px 59px,71px 83px;background-position:0 0,19px 27px}
+.season-spring .season-weather{background:repeating-linear-gradient(115deg,transparent 0 31px,#cce4ef33 32px,transparent 34px 65px)}
+.season-summer .season-weather{background:radial-gradient(ellipse at 80% 12%,#ffda8277,transparent 45%)}
+.season-autumn .season-weather{background:radial-gradient(ellipse at 30% 25%,#f6a14a44,transparent 48%)}
+@media(prefers-reduced-motion:reduce){.season-art img{transform:none!important}}
