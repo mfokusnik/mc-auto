@@ -1308,3 +1308,29 @@ textarea {
     transition: clip-path 0.28s ease-out;
   }
 }
+
+
+/* Landing: workshop editorial rhythm and responsive category navigation */
+.category-shortcuts {gap:8px; margin:24px 0 12px;}
+.category-shortcuts button {margin:0; padding:10px 15px; font-size:13px; border-radius:7px;}
+.category-shortcuts button[aria-pressed="true"] {background:var(--ink);color:white;}
+main > .block:nth-of-type(2) {background:#171a20;color:#fff;position:relative;overflow:hidden;}
+main > .block:nth-of-type(2) .card {background:#242830;border:1px solid #ffffff20;}
+main > .block:nth-of-type(2) .card p {color:#c5cbd5;}
+main > .block:nth-of-type(2) .card h3 {color:#ff794a;}
+main > .block:nth-of-type(2) .cards {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible;}
+main > .block:nth-of-type(2) .card {width:100%;}
+#about {background:radial-gradient(ellipse at 80% 45%,#fff 0%,#e7e9ee 55%,#f4f5f7 100%);}
+#about .about {gap:clamp(20px,4vw,64px);}
+#about .exhibit {width:min(100%,480px);}
+#offers {background:#f4f5f7;}
+#offers .card {background:white;border-top:4px solid var(--accent);}
+#works .card {border:1px solid var(--line);}
+#faq .item {transition:background .2s;}
+#faq .item:hover {background:#f8f8fa;}
+#reviews .feedback {max-width:760px;padding:clamp(20px,4vw,40px);border:1px solid var(--line);border-radius:20px;background:var(--paper);}
+#reviews .feedback input:not([type=hidden]) {width:100%;padding:14px;border:1px solid var(--line);border-radius:10px;background:white;}
+#reviews .feedback [role=status]:empty {display:none;}
+@media(min-width:741px){.hero .copy h1 {font-size:clamp(43px,4.7vw,82px);}}
+@media(max-width:1000px){main > .block:nth-of-type(2) .cards {grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:600px){main > .block:nth-of-type(2) .cards {grid-template-columns:1fr;gap:10px;} .category-shortcuts {flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px;} .category-shortcuts button {flex:none;white-space:nowrap;} .hero .copy h1 {font-size:clamp(38px,10vw,64px);}}
