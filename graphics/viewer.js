@@ -47,18 +47,22 @@ export function start(box){
   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()}).observe(canvas);
   document.addEventListener('visibilitychange',sync);
   reduced.addEventListener('change',()=>{running=!reduced.matches;sync();paint()});
-  canvas.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();yaw=Math.max(-80,Math.min(80,yaw+(e.key==='ArrowLeft'?-8:8)));paint()}};
-  let origin;
+  canvas.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();yaw=Math.max(-45,Math.min(45,yaw+(e.key==='ArrowLeft'?-8:8)));paint()}};
+  let drag=null;
   canvas.onpointerdown=e=>{
+    if(!e.isPrimary || e.button!==0) return;
+    drag={id:e.pointerId,x:e.clientX,yaw};
     canvas.setPointerCapture(e.pointerId);
-    origin=e.clientX-Number(range.value)*canvas.clientWidth/160;
   };
   canvas.onpointermove=e=>{
-    if(canvas.hasPointerCapture(e.pointerId)){
-      yaw=Math.max(-80,Math.min(80,(e.clientX-origin)*160/canvas.clientWidth));
-      paint();
-    }
+    if(!drag || drag.id!==e.pointerId || !canvas.hasPointerCapture(e.pointerId)) return;
+    yaw=Math.max(-45,Math.min(45,drag.yaw+(e.clientX-drag.x)*100/Math.max(1,canvas.clientWidth)));
+    paint();
   };
+  const endDrag=e=>{if(drag?.id===e.pointerId) drag=null;};
+  canvas.onpointerup=endDrag;
+  canvas.onpointercancel=endDrag;
+  canvas.onlostpointercapture=endDrag;
   canvas.onwebglcontextlost=e=>{e.preventDefault();visible=false;sync();box.classList.remove('live')};
   canvas.onwebglcontextrestored=()=>{box.classList.add('live');visible=true;sync();paint()};
   box.classList.add('live');
