@@ -1406,3 +1406,21 @@ main > .block:nth-of-type(2) .card {width:100%;}
 main section[id]{scroll-margin-top:110px}
 @media(max-width:900px){.site-header.compact .bar nav.expanded{background:#171a20;color:white}.site-header .bar nav a{padding:8px 0}main section[id]{scroll-margin-top:85px}}
 @media(prefers-reduced-motion:reduce){.site-header{transition:none}}
+
+
+#about{position:relative;isolation:isolate;overflow:hidden;background:#171b22;color:#f7f8fa}
+#about:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 77% 45%,#4a515c 0%,#252a33 34%,transparent 68%),repeating-linear-gradient(135deg,#ffffff03 0 1px,transparent 1px 8px)}
+#about .about{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,80px)}
+#about .about-copy .eyebrow{color:#ff9b76;margin-bottom:20px}
+#about .about-copy p{color:#d2d7df;max-width:32em}
+#about .about-copy h2{margin-bottom:24px}
+.badge-stage{position:relative;isolation:isolate;min-width:0;padding:24px;border:1px solid #ffffff22;border-radius:4px;background:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:32px 32px}
+.badge-stage:before{content:"";position:absolute;inset:12% 10%;z-index:-1;border-radius:50%;border:1px solid #ff9b7650;box-shadow:0 0 0 18px #ffffff05,0 0 0 19px #ffffff13,0 0 60px #ff561e12;background:radial-gradient(circle,transparent 58%,#ff561e12 59%,transparent 60%)}
+.badge-stage:after{content:"";position:absolute;inset:8px;pointer-events:none;background:linear-gradient(#ff794a,#ff794a) top left/24px 2px no-repeat,linear-gradient(#ff794a,#ff794a) top left/2px 24px no-repeat,linear-gradient(#ff794a,#ff794a) bottom right/24px 2px no-repeat,linear-gradient(#ff794a,#ff794a) bottom right/2px 24px no-repeat}
+.badge-index,.badge-coordinate{position:absolute;font:700 10px/1.2 monospace;letter-spacing:.13em;color:#ff9b76}
+.badge-index{top:18px;left:20px}.badge-coordinate{bottom:18px;right:20px}
+.badge-stage .model{filter:drop-shadow(0 20px 22px #0007)}
+.badge-hint{display:none;color:#bfc7d3;font-size:12px;letter-spacing:.04em;padding:4px 0 18px}
+.live .badge-hint{display:block}
+.model canvas:focus-visible{outline:2px solid #ff794a;outline-offset:4px}
+@media(max-width:740px){#about .about{grid-template-columns:1fr}.badge-stage{padding:18px 12px}.badge-coordinate{font-size:9px}}
