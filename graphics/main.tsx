@@ -751,13 +751,13 @@ function RepairStories({rows,choose}: {rows:Row[];choose:(value:string)=>void}) 
     </motion.article>;
   })}</div></>;
 }
-function SeasonArt() {
+function SeasonArt({photo}: {photo?:string}) {
   const ref=useRef<HTMLDivElement>(null);
   const reduced=useReducedMotion();
   const {scrollYProgress}=useScroll({target:ref,offset:["start end","end start"]});
   const y=useTransform(scrollYProgress,[0,1],["-7%","7%"]);
   const scale=useTransform(scrollYProgress,[0,.5,1],[1.12,1.2,1.12]);
-  return <div ref={ref} className="season-art" aria-hidden="true"><motion.img src="/static/studio.webp" alt="" style={{y:reduced?0:y,scale:reduced?1:scale}}/><div className="season-weather"/></div>;
+  return <div ref={ref} className="season-art" aria-hidden="true"><motion.img src={photo?picture(photo):"/static/studio.webp"} alt="" style={{y:reduced?0:y,scale:reduced?1:scale}}/><div className="season-weather"/></div>;
 }
 function Seasons() {
   const month = new Date().getMonth();
@@ -773,8 +773,8 @@ function Seasons() {
     const entry = s.offers.find(r => r.id === season.id);
     if (!entry) return null;
     return <motion.article key={season.id} className={"season-poster season-"+season.theme} initial={{opacity:0,y:25}} whileInView={{opacity:1,y:0}} viewport={{once:true}} transition={{duration:.55,delay:i*.07}}>
-      <SeasonArt />
-      <div className="season-copy"><small>{i===0?"Текущий сезон":"МС АВТО / "+season.name}</small><h3>{season.name}</h3><strong>{entry.title || season.subtitle}</strong><p>{entry.text}</p><a href="#services">Услуги и цены <ArrowUpRight /></a></div>
+      <SeasonArt photo={entry.photo}/>
+      <div className="season-copy"><small>{season.id===seasons[current].id?"Текущий сезон":"МС АВТО / "+season.name}</small><h3>{season.name}</h3><strong>{entry.title || season.subtitle}</strong><p>{entry.text}</p><a href="#services">Услуги и цены <ArrowUpRight /></a></div>
     </motion.article>;
   })}{available.length % 2 === 1 && <aside className="season-guide"><span className="eyebrow">Перед выездом</span><h3>Дорога начинается с проверки</h3><p>Тормоза, шины, освещение и технические жидкости — базовые пункты подготовки автомобиля к любому сезону.</p><a className="cta" href="#services">Услуги и цены <ArrowUpRight/></a>{phone && <a className="season-phone" href={tel}>Уточнить у мастера <Phone/></a>}</aside>}</div>;
 }
@@ -818,16 +818,17 @@ function Landing() {
       <Header />
       <main>
         <Hero choose={(value) => update((f) => ({ value, id: f.id + 1 }))} />
-        <section className="block">
+        <section className="block process-section">
           <div className="wrap">
+            <span className="eyebrow">Порядок работы</span>
             <h2>От обращения <em>до ремонта</em></h2>
-            <div className="cards">
+            <div className="process-grid">
               {[
                 ["01 · Обращение", "Расскажите мастеру о симптомах и назовите модель автомобиля."],
                 ["02 · Осмотр", "Уточните причину неисправности и перечень необходимых работ."],
                 ["03 · Согласование", "Обсудите стоимость, запчасти и сроки до начала ремонта."],
                 ["04 · Результат", "Уточните выполненные работы и рекомендации по обслуживанию."]
-              ].map(([title,text], i) => <Card key={title} r={{id: title, title, text, seq: String(i)}} />)}
+              ].map(([title,text], i) => <motion.article className="process-step" key={title} initial={{opacity:0,y:12}} whileInView={{opacity:1,y:0}} viewport={{once:true}} transition={{duration:.45,delay:i*.08}}><span className="process-num">{String(i+1).padStart(2,"0")}</span><h3>{title.split(" · ")[1]}</h3><p>{text}</p></motion.article>)}
             </div>
           </div>
         </section>
@@ -836,8 +837,8 @@ function Landing() {
             key={key}
             id={key}
             className="block"
-            initial={{ y: 40, opacity: 0.45 }}
-            whileInView={{ y: 0, opacity: 1 }}
+            initial={false}
+            whileInView={{ opacity: 1 }}
             viewport={{ once: true }}
             transition={{ duration: 0.45 }}
           >
