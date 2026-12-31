@@ -1,6 +1,13 @@
 import React, { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
-import { motion, AnimatePresence, MotionConfig } from "motion/react";
+import {
+  motion,
+  AnimatePresence,
+  MotionConfig,
+  useScroll,
+  useTransform,
+  useReducedMotion,
+} from "motion/react";
 import {
   Phone,
   ArrowUpRight,
@@ -35,6 +42,7 @@ export const data: {
   mode: string;
   site: Site;
   token: string;
+  pending?: Row[];
   section: string;
   version: number;
   fields: Record<string, [string, Row]>;
@@ -51,7 +59,7 @@ const contact = Object.values(c).some(Boolean) || s.social?.length;
 const nav: Row = {
   services: "Услуги и цены",
   works: "Работы",
-  offers: "Акции",
+  offers: "Сезон",
   about: "О нас",
   team: "Мастера",
   reviews: "Отзывы",
@@ -59,7 +67,13 @@ const nav: Row = {
   contacts: "Контакты",
 };
 const links = Object.entries(nav).filter(([k]) =>
-  k === "contacts" ? contact : k === "about" ? h.about : s[k]?.length,
+  k === "reviews"
+    ? true
+    : k === "contacts"
+      ? contact
+      : k === "about"
+        ? h.about
+        : s[k]?.length,
 );
 const picture = (v: string) => "/images/" + v;
 export function Logo() {
@@ -146,7 +160,171 @@ function Header() {
     </header>
   );
 }
-function Hero() {
+const parts = [
+  {
+    name: "Двигатель",
+    category: "Двигатель и ГРМ",
+    x: 60,
+    y: 50,
+    info: "Привод ГРМ, ремни и опоры двигателя.",
+  },
+  {
+    name: "Тормоза",
+    category: "Тормозная система",
+    x: 82,
+    y: 72,
+    info: "Колодки, диски и обслуживание суппортов.",
+  },
+  {
+    name: "Подвеска",
+    category: "Ходовая часть",
+    x: 77,
+    y: 50,
+    info: "Стойки, пружины и ступичные узлы.",
+  },
+  {
+    name: "Охлаждение",
+    category: "Система охлаждения",
+    x: 51,
+    y: 79,
+    info: "Радиатор, термостат и помпа.",
+  },
+  {
+    name: "Электрика",
+    category: "Автоэлектрика",
+    x: 69,
+    y: 59,
+    info: "Освещение, аккумулятор и генератор.",
+  },
+].filter((p) => s.services?.some((r) => r.category === p.category));
+
+function Vehicle({
+  active,
+  onSelect,
+}: {
+  active: string;
+  onSelect: (value: string) => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [hover, set] = useState("");
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start start", "end start"],
+  });
+  const reduced = useReducedMotion();
+  const scan = useTransform(
+    scrollYProgress,
+    [0, 0.52],
+    ["inset(0 0% 0 100%)", "inset(0 0% 0 0%)"],
+  );
+
+  return (
+    <div className="vehicle" ref={ref}>
+      <div className="bodywork">
+        <img src="/static/studio.webp" alt="" />
+        {!!parts.length && (
+          <>
+            <motion.img
+              className="scan"
+              src="/static/cutaway.webp"
+              alt=""
+              style={{
+                clipPath:
+                  active || hover
+                    ? "inset(0 0% 0 0%)"
+                    : reduced
+                      ? "inset(0 0% 0 100%)"
+                      : scan,
+              }}
+            />
+            <img className="grille" alt="" src="/emblem.svg" />
+            {parts.map((p) => (
+              <button
+                key={p.name}
+                aria-label={p.name}
+                aria-pressed={active === p.name}
+                className="spot"
+                style={{ left: p.x + "%", top: p.y + "%" }}
+                onMouseEnter={() => set(p.name)}
+                onMouseLeave={() => set("")}
+                onClick={() => {
+                  set("");
+                  onSelect(p.name === active ? "" : p.name);
+                }}
+              >
+                <span>{p.name}</span>
+              </button>
+            ))}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Feedback() {
+  const [status, set] = useState("");
+  return (
+    <form
+      className="feedback"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const form = e.currentTarget;
+        set("Отправляем…");
+        try {
+          const result = await fetch("/feedback", {
+            method: "POST",
+            body: new FormData(form),
+          });
+          if (result.ok) {
+            form.reset();
+            set("Спасибо! Отзыв отправлен на проверку.");
+          } else
+            set(
+              result.status === 429
+                ? "Слишком часто. Попробуйте позже."
+                : "Обновите страницу и проверьте поля формы.",
+            );
+        } catch {
+          set("Нет связи с сервером. Попробуйте позже.");
+        }
+      }}
+    >
+      <input type="hidden" name="token" value={data.token} />
+      <input type="hidden" name="website" />
+      <h3>Как прошёл ваш визит?</h3>
+      <p>
+        После проверки имя и отзыв появятся на сайте. Не указывайте телефон и
+        номер автомобиля.
+      </p>
+      <input
+        required
+        name="author"
+        maxLength={50}
+        placeholder="Имя или псевдоним"
+        aria-label="Имя или псевдоним"
+      />
+      <textarea
+        required
+        name="body"
+        minLength={10}
+        maxLength={1200}
+        rows={3}
+        placeholder="Что ремонтировали и как всё прошло?"
+        aria-label="Текст отзыва"
+      />
+      <button className="cta" disabled={status === "Отправляем…"}>
+        Отправить отзыв <ArrowUpRight />
+      </button>
+      <p role="status">{status}</p>
+    </form>
+  );
+}
+
+function Hero({ choose }: { choose: (cat: string) => void }) {
+  const [active, pick] = useState("");
+  const part = parts.find((p) => p.name === active);
+
   const [dock, set] = useState(false);
   useEffect(() => {
     const ob = new IntersectionObserver(([entry]) =>
@@ -170,14 +348,11 @@ function Hero() {
   return (
     <>
       <section className={"hero " + (h.cover ? "custom" : "")}>
-        <motion.img
-          className="car"
-          alt=""
-          src={h.cover ? picture(h.cover) : "/static/studio.webp"}
-          initial={{ scale: 1.055 }}
-          animate={{ scale: 1 }}
-          transition={{ duration: 1.1, ease: "easeOut" }}
-        />
+        {h.cover ? (
+          <img className="car" src={picture(h.cover)} alt="" />
+        ) : (
+          <Vehicle active={active} onSelect={pick} />
+        )}
         <div className="wrap">
           <motion.div
             className="copy"
@@ -185,31 +360,82 @@ function Hero() {
             animate={{ y: 0, opacity: 1 }}
             transition={{ duration: 0.54 }}
           >
-            <span className="eyebrow">
-              <i />
-              {h.city || h.name}
-            </span>
-            <h1>{h.headline || "Автосервис"}</h1>
-            {h.intro ? (
-              <p>{h.intro}</p>
-            ) : (
-              !links.length && <p>Скоро здесь появятся услуги и цены.</p>
-            )}
-            <div className="actions">
-              {call ||
-                (contact && (
-                  <a className="cta" href="#contacts">
-                    Связаться <ArrowUpRight />
-                  </a>
-                ))}
-              {s.services?.length ? (
-                <a className="cta black" href="#services">
-                  Услуги и цены <ArrowDown />
-                </a>
-              ) : (
-                route
-              )}
-            </div>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={active}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.16 }}
+              >
+                {part ? (
+                  <div className="part">
+                    <button onClick={() => pick("")}>
+                      <ArrowLeft /> К автомобилю
+                    </button>
+                    <h2>{part.name}</h2>
+                    <p>{part.info}</p>
+                    {s.services
+                      .filter((r) => r.category === part.category)
+                      .slice(0, 3)
+                      .map((r) => (
+                        <div className="estimate" key={r.id}>
+                          <span>{r.title}</span>
+                          <b>
+                            {r.price} {r.unit && <small>{r.unit}</small>}
+                          </b>
+                        </div>
+                      ))}
+                    <a
+                      className="cta black"
+                      href="#services"
+                      onClick={() => choose(part.category)}
+                    >
+                      Все работы по узлу <ArrowDown />
+                    </a>
+                  </div>
+                ) : (
+                  <>
+                    <span className="eyebrow">
+                      <i />
+                      {h.city || h.name}
+                    </span>
+                    <h1>{h.headline || "Автосервис"}</h1>
+                    {h.intro ? (
+                      <p>{h.intro}</p>
+                    ) : (
+                      !links.length && (
+                        <p>Скоро здесь появятся услуги и цены.</p>
+                      )
+                    )}
+                    <div className="actions">
+                      {call ||
+                        (contact && (
+                          <a className="cta" href="#contacts">
+                            Связаться <ArrowUpRight />
+                          </a>
+                        ))}
+                      {s.services?.length ? (
+                        <a
+                          className="cta black"
+                          href="#services"
+                          onClick={() => choose("")}
+                        >
+                          Услуги и цены <ArrowDown />
+                        </a>
+                      ) : (
+                        route
+                      )}
+                    </div>
+                    {!h.cover && !!parts.length && (
+                      <div className="hint">
+                        <i /> Нажмите на точку на авто, чтобы увидеть цены
+                      </div>
+                    )}
+                  </>
+                )}
+              </motion.div>
+            </AnimatePresence>
           </motion.div>
         </div>
       </section>
@@ -285,7 +511,12 @@ function Accordion({ r, service = false }: { r: Row; service?: boolean }) {
       >
         {service && <Icon />}
         <span>{r.title}</span>
-        {r.price && <b>{r.price}</b>}
+        {r.price && (
+          <b>
+            {r.price}
+            {r.unit && <small>{r.unit}</small>}
+          </b>
+        )}
         {r.text && <Plus className="toggle" />}
       </button>
       <AnimatePresence>
@@ -303,9 +534,9 @@ function Accordion({ r, service = false }: { r: Row; service?: boolean }) {
     </article>
   );
 }
-function Prices() {
+function Prices({ initial }: { initial: string }) {
   const [q, query] = useState(""),
-    [cat, select] = useState("");
+    [cat, select] = useState(initial);
   const cats = [...new Set(s.services.map((v) => v.category).filter(Boolean))];
   const lower = (x: string) => x.toLowerCase().replaceAll("ё", "е");
   const rows = s.services.filter(
@@ -314,48 +545,68 @@ function Prices() {
       lower(q.trim())
         .split(/\s+/)
         .every((word) =>
-          lower([r.title, r.text, r.category].join(" ")).includes(word),
+          lower([r.title, r.text, r.category, r.unit].join(" ")).includes(word),
         ),
   );
+  const [limit, show] = useState(8);
+  const results = rows;
   return (
     <>
       <div className="sectionTitle">
         <h2>
           Услуги <em>и цены</em>
         </h2>
-        {s.services.length >= 5 && (
-          <label className="search">
-            <Search />
-            <input
-              type="search"
-              aria-label="Поиск услуг"
-              placeholder="Найти услугу"
-              value={q}
-              onChange={(e) => query(e.target.value)}
-            />
-          </label>
-        )}
       </div>
-      {!!cats.length && (
-        <div className="filters">
-          {["", ...cats].map((t) => (
-            <button aria-pressed={cat === t} key={t} onClick={() => select(t)}>
-              {t || "Все услуги"}
-            </button>
-          ))}
-        </div>
-      )}
-      {rows.map((r) => (
-        <Accordion r={r} key={r.id} service />
-      ))}
-      {!rows.length && (
-        <button
-          onClick={() => {
-            select("");
-            query("");
+      <p className="note">
+        Ориентировочные цены за работу. Запчасти и расходники рассчитываются
+        отдельно. Наличие услуги и итоговую стоимость уточните у мастера.
+      </p>
+      <div className="tools">
+        <label className="search">
+          <Search />
+          <input
+            type="search"
+            aria-label="Поиск"
+            placeholder="Например, колодки"
+            value={q}
+            onChange={(e) => {
+              query(e.target.value);
+              show(8);
+            }}
+          />
+        </label>
+        <select
+          aria-label="Раздел"
+          value={cat}
+          onChange={(e) => {
+            select(e.target.value);
+            show(8);
           }}
         >
-          Ничего не найдено · Сбросить фильтры
+          <option value="">Все категории</option>
+          {cats.map((t) => (
+            <option key={t}>{t}</option>
+          ))}
+        </select>
+        <span>Найдено {results.length}</span>
+      </div>
+      {results.slice(0, limit).map((r) => (
+        <Accordion r={r} key={r.id} service />
+      ))}
+      {results.length > limit && (
+        <button className="outline more" onClick={() => show(limit + 16)}>
+          Показать ещё {Math.min(16, results.length - limit)} <ArrowDown />
+        </button>
+      )}
+      {!results.length && (
+        <button
+          onClick={() => {
+            query("");
+            select("");
+            show(8);
+          }}
+        >
+          Нет совпадений · Очистить поиск
         </button>
       )}
     </>
@@ -364,7 +615,31 @@ function Prices() {
 function Card({ r }: { r: Row }) {
   const [pos, set] = useState(50);
   return (
-    <article className="card">
+    <motion.article
+      className="card"
+      initial={{ y: 30, opacity: 0.25 }}
+      whileInView={{ y: 0, opacity: 1 }}
+      viewport={{ once: true }}
+      transition={{ duration: 0.5, delay: (parseInt(r.seq || "0") % 3) * 0.09 }}
+    >
+      {!r.before &&
+        !r.photo &&
+        ["oil", "brakes", "suspension"].includes(r.id) && (
+          <div className={"illustration " + r.id}>
+            <motion.img
+              loading="lazy"
+              alt=""
+              src={
+                r.id === "brakes"
+                  ? "/static/brake.webp"
+                  : "/static/cutaway.webp"
+              }
+              initial={{ scale: 1.16 }}
+              whileInView={{ scale: 1 }}
+              transition={{ duration: 1.25, ease: "easeOut" }}
+            />
+          </div>
+        )}
       {r.before && r.photo ? (
         <div className="compare">
           <img src={picture(r.photo)} loading="lazy" alt="После" />
@@ -402,7 +677,7 @@ function Card({ r }: { r: Row }) {
           </a>
         )}
       </div>
-    </article>
+    </motion.article>
   );
 }
 function Gallery({ rows }: { rows: Row[] }) {
@@ -429,8 +704,8 @@ function Gallery({ rows }: { rows: Row[] }) {
         </div>
       )}
       <div className="cards" ref={ref}>
-        {rows.map((r) => (
-          <Card key={r.id} r={r} />
+        {rows.map((r, i) => (
+          <Card key={r.id} r={{ ...r, seq: String(i) }} />
         ))}
       </div>
     </>
@@ -470,24 +745,25 @@ function Contacts() {
   );
 }
 function Landing() {
+  const [filter, update] = useState({ value: "", id: 0 });
   return (
     <>
       <Header />
       <main>
-        <Hero />
+        <Hero choose={(value) => update((f) => ({ value, id: f.id + 1 }))} />
         {links.map(([key, title]) => (
           <motion.section
             key={key}
             id={key}
             className="block"
-            initial={{ y: 24 }}
-            whileInView={{ y: 0 }}
+            initial={{ y: 40, opacity: 0.45 }}
+            whileInView={{ y: 0, opacity: 1 }}
             viewport={{ once: true }}
             transition={{ duration: 0.45 }}
           >
             <div className="wrap">
               {key === "services" ? (
-                <Prices />
+                <Prices key={filter.id} initial={filter.value} />
               ) : key === "about" ? (
                 <div className="about">
                   <div>
@@ -500,17 +776,22 @@ function Landing() {
                 <>
                   <h2>
                     {key === "works"
-                      ? "Наши работы"
-                      : key === "faq"
-                        ? "Частые вопросы"
-                        : title}
+                      ? "Примеры работ"
+                      : key === "offers"
+                        ? "По сезону"
+                        : key === "faq"
+                          ? "Частые вопросы"
+                          : title}
                   </h2>
                   {key === "faq" ? (
                     s.faq.map((r) => <Accordion r={r} key={r.id} />)
                   ) : key === "contacts" ? (
                     <Contacts />
                   ) : (
-                    <Gallery rows={s[key]} />
+                    <>
+                      {!!s[key]?.length && <Gallery rows={s[key]} />}
+                      {key === "reviews" && <Feedback />}
+                    </>
                   )}
                 </>
               )}

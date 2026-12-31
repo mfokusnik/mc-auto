@@ -1,0 +1,31 @@
+name: MC Auto
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and start with PostgreSQL
+        run: bash start.sh
+      - name: Test HTTP and production assets
+        run: |
+          curl -fsS http://127.0.0.1:8080/ > /tmp/home.html
+          grep -q 'pads-disc' /tmp/home.html
+          for asset in dist/site.js dist/site.css emblem.glb cutaway.webp viewer.js; do
+            curl -fsS "http://127.0.0.1:8080/static/$asset" -o /dev/null
+          done
+          curl -fsSL http://127.0.0.1:8080/admin -o /dev/null
+      - name: Run tests in an isolated database schema
+        run: docker compose exec -T site python -m unittest -v
+      - if: failure()
+        run: docker compose logs --tail 80 db site
+      - if: always()
+        run: docker compose down

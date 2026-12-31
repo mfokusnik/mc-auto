@@ -12,3 +12,7 @@ static/dist/
 graphics/node_modules/
 *.dump
 *.sqlite
+upload/
+.git/
+.github/
+.devcontainer/

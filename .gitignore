@@ -11,3 +11,4 @@ generated_images/
 static/dist/
 *.dump
 *.sqlite
+upload/

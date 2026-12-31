@@ -13,6 +13,9 @@ import atexit
 
 # Own schema per run, no reads or writes to the application's tables.
 schema = 'mc_test_' + secrets.token_hex(8)
+if os.getenv('DB_PASSWORD_FILE'):
+    from pathlib import Path
+    os.environ['PGPASSWORD'] = Path(os.environ['DB_PASSWORD_FILE']).read_text().strip()
 db = psycopg.connect(os.getenv("DATABASE_URL", ""), autocommit=True)
 db.execute(f'CREATE SCHEMA {schema}')
 def cleanup():
@@ -106,3 +109,26 @@ class Garage(unittest.TestCase):
         self.post('/admin/home',clear_cover='on')
         self.assertFalse((root/second).exists())
         self.assertNotIn(second,self.client.get('/').text)
+
+    def test_starter_is_idempotent(self):
+        from app import initialize
+        initialize()
+        s = read()[1]
+        self.assertEqual(len({r['id'] for r in s['services']}),112)
+        self.assertEqual(len({r['category'] for r in s['services']}),15)
+        self.post('/admin/contacts',phone='new number')
+        self.post('/admin/services',action='delete',id='pads-disc')
+        initialize()
+        self.assertEqual(read()[1]['contacts']['phone'],'new number')
+        self.assertEqual(len(read()[1]['services']),111)
+
+    def test_moderation(self):
+        self.assertEqual(self.post('/feedback',author='Test',body='Private text for approval').status_code,200)
+        self.assertNotIn('Private text for approval', self.client.get('/').text)
+        with connect() as db:
+            item=db.execute('SELECT max(id) FROM feedback').fetchone()[0]
+        path='/admin/feedback/'+str(item)
+        self.assertEqual(app.test_client().post(path,data={'action':'approve'}).status_code,403)
+        self.post(path,action='approve')
+        self.post(path,action='approve')
+        self.assertEqual(len(read()[1]['reviews']),1)

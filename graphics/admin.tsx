@@ -176,6 +176,7 @@ function Entry({ row, i, n }: { row: Row; i: number; n: number }) {
   );
 }
 export default function Admin() {
+  const [search, find] = useState("");
   const messages = data.messages.map((v) => (
     <p role="status" key={v}>
       {v}
@@ -249,6 +250,37 @@ export default function Admin() {
           )}
         </div>
         {messages}
+        {k === "reviews" &&
+          data.pending?.map((row) => (
+            <form
+              className="panel"
+              method="post"
+              action={"/admin/feedback/" + row.id}
+              key={row.id}
+            >
+              <Hidden />
+              <h3>{row.title} · На проверке</h3>
+              <p>{row.text}</p>
+              <div className="actions">
+                <button className="cta" name="action" value="approve">
+                  Опубликовать
+                </button>
+                <button name="action" value="reject">
+                  Отклонить
+                </button>
+              </div>
+            </form>
+          ))}
+        {k === "services" && (
+          <label className="search">
+            <input
+              type="search"
+              placeholder="Услуга или категория"
+              value={search}
+              onChange={(e) => find(e.target.value)}
+            />
+          </label>
+        )}
         {k === "brand" ? (
           <Brand />
         ) : (
@@ -256,9 +288,16 @@ export default function Admin() {
             {!single && (
               <>
                 {rows.length ? (
-                  rows.map((r, i) => (
-                    <Entry key={r.id} row={r} i={i} n={rows.length} />
-                  ))
+                  rows.map(
+                    (r, i) =>
+                      (!search ||
+                        [r.title, r.category]
+                          .join(" ")
+                          .toLowerCase()
+                          .includes(search.toLowerCase())) && (
+                        <Entry key={r.id} row={r} i={i} n={rows.length} />
+                      ),
+                  )
                 ) : (
                   <p>Пока нет записей. Раздел скрыт.</p>
                 )}

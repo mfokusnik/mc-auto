@@ -31,18 +31,35 @@ def connect():
     auth = {'password': Path(password_file).read_text().strip()} if password_file else {}
     return psycopg.connect(os.getenv('DATABASE_URL',''), connect_timeout=10, **auth)
 
-with connect() as con:
-    con.execute("SELECT pg_advisory_xact_lock(421093)")
-    con.execute("CREATE TABLE IF NOT EXISTS state(id INTEGER PRIMARY KEY, version BIGINT, site JSONB, key TEXT, auth TEXT)")
-    con.execute("CREATE TABLE IF NOT EXISTS attempts(t DOUBLE PRECISION)")
-    if not con.execute('SELECT 1 FROM state').fetchone():
-        password = secrets.token_urlsafe(18)
-        with open(root/'admin-password','x', opener=lambda p,f: os.open(p,f,0o600)) as f:
-            f.write(password+'\n')
-        con.execute("INSERT INTO state VALUES(1,0,'{}',%s,%s)",
-                    (secrets.token_hex(32), generate_password_hash(password)))
-        del password
-    app.secret_key = con.execute('SELECT key FROM state').fetchone()[0]
+def starter():
+    return json.loads(Path(__file__).with_name('starter.json').read_text(encoding='utf8'))
+
+
+def initialize():
+    with connect() as con:
+        con.execute("SELECT pg_advisory_xact_lock(421093)")
+        con.execute("CREATE TABLE IF NOT EXISTS state(id INTEGER PRIMARY KEY, version BIGINT, site JSONB, key TEXT, auth TEXT)")
+        con.execute("CREATE TABLE IF NOT EXISTS attempts(t DOUBLE PRECISION)")
+        con.execute("""CREATE TABLE IF NOT EXISTS feedback(
+            id BIGSERIAL PRIMARY KEY, author TEXT NOT NULL, body TEXT NOT NULL,
+            created TIMESTAMPTZ DEFAULT now())""")
+        if not con.execute('SELECT 1 FROM state').fetchone():
+            path = root/'admin-password'
+            if not path.exists():
+                with open(path,'x',opener=lambda p,f: os.open(p,f,0o600)) as f:
+                    f.write(secrets.token_urlsafe(18)+'\n')
+            password = path.read_text().strip()
+            if not password:
+                raise RuntimeError('Empty admin password file')
+            con.execute("INSERT INTO state VALUES(1,0,%s,%s,%s)",
+                        (Jsonb(starter()), secrets.token_hex(32), generate_password_hash(password)))
+        else:
+            # Only untouched installations with an empty JSON object.
+            con.execute("UPDATE state SET site=%s, version=1 WHERE version=0 AND site='{}'::jsonb", (Jsonb(starter()),))
+        return con.execute('SELECT key FROM state').fetchone()[0]
+
+
+app.secret_key = initialize()
 
 sections = {
     'home': ('Главная', {'name':'Название', 'city':'Город или район', 'headline':'Заголовок на обложке', 'intro':'Текст на первом экране',
@@ -50,13 +67,13 @@ sections = {
                          'about':'О мастерской', 'seo':'Описание для поиска', 'url':'Адрес сайта для QR-кода'}),
     'contacts': ('Контакты', {'address':'Адрес','map':'Ссылка на карту','hours':'Режим работы',
                               'phone':'Телефоны, по одному в строке','email':'Почта, по одному адресу в строке'}),
-    'services': ('Услуги и цены', {'title':'Услуга','text':'Описание','price':'Цена, например «от 1 500 ₽»','category':'Категория'}),
+    'services': ('Услуги и цены', {'title':'Услуга','text':'Описание','price':'Цена, например «от 1 500 ₽»','category':'Категория','unit':'Единица расчёта'}),
     'works': ('Наши работы', {'title':'Заголовок','text':'Что сделали','photo':'Фото или результат','before':'Фото до ремонта'}),
     'team': ('Мастера', {'title':'Имя','text':'Специализация','photo':'Портрет'}),
-    'offers': ('Акции', {'title':'Название','text':'Условия и сроки','photo':'Обложка'}),
+    'offers': ('Предложения', {'title':'Название','text':'Условия и сроки','photo':'Обложка'}),
     'reviews': ('Отзывы', {'title':'Автор','text':'Отзыв','url':'Ссылка на источник'}),
     'faq': ('Частые вопросы', {'title':'Вопрос','text':'Ответ'}),
-    'social': ('Соцсети', {'title':'Название','url':'Ссылка'}),
+    'social': ('Ссылки', {'title':'Название','url':'Ссылка'}),
 }
 single = ('home','contacts')
 defaults = {'name':'МС АВТО','intro':''}
@@ -83,6 +100,8 @@ def check():
 def headers(resp):
     resp.headers['Content-Security-Policy'] = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
     resp.headers['X-Content-Type-Options'] = 'nosniff'
+    if request.path=='/':
+        resp.headers['Cache-Control']='private, no-store'
     if request.path.startswith(('/admin','/login')):
         resp.headers['Cache-Control'] = 'no-store'
         resp.headers['X-Robots-Tag'] = 'noindex'
@@ -91,7 +110,45 @@ def headers(resp):
 @app.get('/')
 def index():
     _, s = read()
-    return page('site', s)
+    session.setdefault('token',secrets.token_urlsafe())
+    return page('site',s,token=session['token'])
+
+@app.get('/health')
+def health():
+    with connect() as c:
+        c.execute('SELECT 1 FROM state').fetchone()
+    return {'ok': True}
+
+@app.post('/feedback')
+def submit():
+    author=request.form.get('author','').strip()
+    body=request.form.get('body','').strip()
+    if not 1<=len(author)<=50 or not 10<=len(body)<=1200 or request.form.get('website'):
+        return 'Проверьте имя и текст отзыва.',400
+    if time.time()-session.get('submitted',0)<60:
+        return 'Подождите минуту перед повторной отправкой.',429
+    with connect() as c:
+        c.execute('SELECT pg_advisory_xact_lock(421094)')
+        if c.execute("SELECT count(*) FROM feedback WHERE created>now()-interval '1 hour'").fetchone()[0]>=40:
+            return 'Попробуйте отправить отзыв позже.',429
+        c.execute('INSERT INTO feedback(author,body) VALUES(%s,%s)',(author,body))
+    session['submitted']=time.time()
+    return {'ok':True}
+
+@app.post('/admin/feedback/<int:item>')
+@protected
+def moderate(item):
+    action=request.form.get('action')
+    if action not in ('approve','reject'):
+        abort(400)
+    with connect() as c:
+        row=c.execute('DELETE FROM feedback WHERE id=%s RETURNING author,body',(item,)).fetchone()
+        if row and action=='approve':
+            site=c.execute('SELECT site FROM state FOR UPDATE').fetchone()[0]
+            site.setdefault('reviews',[]).insert(0,dict(id=secrets.token_hex(8),title=row[0],text=row[1]))
+            c.execute('UPDATE state SET site=%s,version=version+1',(Jsonb(site),))
+    return redirect('/admin?section=reviews')
+
 
 def page(mode, s, **extra):
     return render_template('index.html', s=s, data=dict(mode=mode, site=s, **extra),
@@ -139,7 +196,11 @@ def admin():
         abort(404)
     item = request.args.get('edit')
     rows = s.get(key,[])
-    return page('admin',s,section=key,version=version,fields=sections,
+    pending=[]
+    if key=='reviews':
+        with connect() as c:
+            pending=[dict(id=i,title=t,text=b) for i,t,b in c.execute('SELECT id,author,body FROM feedback ORDER BY id DESC LIMIT 100')]
+    return page('admin',s,section=key,version=version,fields=sections,pending=pending,
                 current=next((r for r in rows if r['id']==item),{}) if key not in single else s[key],
                 token=session['token'])
 
