@@ -12,3 +12,6 @@ static/dist/
 *.dump
 *.sqlite
 upload/
+
+/deploy/.env
+/deploy/.env.new
