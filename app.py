@@ -42,6 +42,7 @@ with connect() as con:
 
 sections = {
     'home': ('Главная', {'name':'Название', 'city':'Город или район', 'intro':'Текст на первом экране',
+                         'cover':'Обложка сайта · горизонтальное фото, главный объект справа',
                          'about':'О мастерской', 'seo':'Описание для поиска', 'url':'Адрес сайта для QR-кода'}),
     'contacts': ('Контакты', {'address':'Адрес','map':'Ссылка на карту','hours':'Режим работы',
                               'phone':'Телефоны, по одному в строке','email':'Почта, по одному адресу в строке'}),
@@ -155,7 +156,7 @@ def save(key):
         return 'Страница устарела. Обновите раздел перед сохранением.',409
     item = form.get('id')
     action = form.get('action','save')
-    old = {}
+    old = s.get(key,{}) if key in single else {}
     if key not in single:
         rows = s.setdefault(key,[])
         idx = next((i for i,r in enumerate(rows) if r['id']==item),None)
@@ -163,7 +164,7 @@ def save(key):
             abort(404)
         if item:
             old = rows[idx]
-    if action in ('delete','up','down') and old:
+    if action in ('delete','up','down') and old and key not in single:
         if action=='delete':
             rows.pop(idx)
         else:
@@ -174,7 +175,7 @@ def save(key):
         row = {}
         try:
             for field in sections[key][1]:
-                if field in ('photo','before'):
+                if field in ('photo','before','cover'):
                     file = request.files.get(field)
                     if file:
                         row[field] = upload(file)
@@ -207,7 +208,7 @@ def save(key):
         if not c.execute('UPDATE state SET site=?, version=version+1 WHERE version=?',
                          (json.dumps(s,ensure_ascii=False),version)).rowcount:
             return 'Данные уже изменились. Обновите страницу.',409
-    for field in ('photo','before'):
+    for field in ('photo','before','cover'):
         if old.get(field) and old[field] not in json.dumps(s):
             (root/old[field]).unlink(missing_ok=True)
     flash('Сохранено на сайте')

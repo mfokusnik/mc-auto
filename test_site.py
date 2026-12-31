@@ -56,7 +56,8 @@ class Garage(unittest.TestCase):
         self.post('/admin/home',url='https://example.org')
         self.post('/admin/contacts',phone='+70000000000')
         z=ZipFile(BytesIO(self.client.get('/admin/download/brand.zip').data))
-        self.assertEqual(len(z.namelist()),6)
+        self.assertEqual(len(z.namelist()),7)
+        self.assertEqual(z.read("emblem.glb")[:4],b"glTF")
         self.assertIn(b'+70000000000',z.read('contact.vcf'))
         for name in ['qr.png','logo.png']:
             Image.open(BytesIO(z.read(name))).verify()
@@ -74,3 +75,21 @@ class Garage(unittest.TestCase):
         for fragment in ('class="dock"', 'href="tel:+70000000000"', 'https://example.org/map',
                          'Позвоните нам', 'type="search"', 'href="#faq"'):
             self.assertIn(fragment,page)
+
+    def test_cover(self):
+        def photo(color):
+            data=BytesIO()
+            Image.new('RGB',(240,100),color).save(data,format='JPEG')
+            data.seek(0)
+            return data,'hero.jpg'
+        self.post('/admin/home',cover=photo('gray'),about='О нас')
+        first=read()[1]['home']['cover']
+        self.assertIn(first,self.client.get('/').text)
+        self.post('/admin/home',city='Обь')
+        self.assertEqual(read()[1]['home']['cover'],first)
+        self.post('/admin/home',cover=photo('blue'))
+        second=read()[1]['home']['cover']
+        self.assertFalse((root/first).exists())
+        self.post('/admin/home',clear_cover='on')
+        self.assertFalse((root/second).exists())
+        self.assertNotIn('hero custom',self.client.get('/').text)

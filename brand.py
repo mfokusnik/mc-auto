@@ -68,7 +68,8 @@ def clip(root,ext):
 
 
 def download(name,s,root):
-    assets={'logo.svg':emblem,'logo.png':png,'contact.vcf':lambda:card(s),
+    assets={'emblem.glb':(Path(__file__).parent/'static/emblem.glb').read_bytes,
+            'logo.svg':emblem,'logo.png':png,'contact.vcf':lambda:card(s),
             'intro.mp4':lambda:clip(root,'mp4'),'intro.webm':lambda:clip(root,'webm')}
     if s['home'].get('url'):
         assets['qr.png']=lambda:qr(s['home']['url'])

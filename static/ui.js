@@ -27,3 +27,28 @@ if (dock && 'IntersectionObserver' in window) {
     dock.hidden = entry.isIntersecting;
   }).observe(hero);
 }
+
+document.querySelectorAll('.launch').forEach(button => {
+  button.onclick = async () => {
+    button.disabled = true;
+    button.textContent = 'Загружаем модель…';
+    try {
+      const viewer = await import('/static/viewer.js');
+      viewer.start(button.closest('.exhibit'));
+    } catch {
+      button.textContent = '3D недоступно в этом браузере';
+    }
+  };
+});
+
+if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const observer = new IntersectionObserver(entries => {
+    for (const {target, isIntersecting} of entries) {
+      if (!isIntersecting) continue;
+      target.animate([{opacity:.25,transform:'translateY(18px)'},{opacity:1,transform:'none'}],
+                     {duration:440,easing:'ease-out'});
+      observer.unobserve(target);
+    }
+  });
+  document.querySelectorAll('main section').forEach(el=>observer.observe(el));
+}

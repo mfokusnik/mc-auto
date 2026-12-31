@@ -26,7 +26,9 @@
 {% if tel %}<a class="phone" href="tel:{{tel}}">{{icon('phone')}} {{tel}}</a>{% else %}<span class="marks" aria-hidden="true"></span>{% endif %}
 </div></header>
 <main>
-<div class="hero"><div class="wrap stage">
+<div class="hero{{' custom' if h.cover}}">
+{% if h.cover %}<img class="cover" src="/images/{{h.cover}}" fetchpriority="high" alt="">{% endif %}
+<div class="wrap stage">
 <div class="copy">
 <div class="label"><i></i> Автосервис{% if h.city %} · {{h.city}}{% endif %}</div>
 <h1>{% if h.name=='МС АВТО' %}МС <em>АВТО</em>{% else %}{{h.name}}{% endif %}</h1>
@@ -63,14 +65,16 @@
 <div class="grid">
 {% for r in s[k] %}<article>
 {% if r.photo and r.before %}
-<div class="compare"><img loading="lazy" src="/images/{{r.photo}}" alt="После"><img loading="lazy" src="/images/{{r.before}}" alt="До" class="before"><input type="range" aria-label="Сравнить до и после" value="50"></div>
+<div class="compare"><span class="tag">До</span><span class="tag after">После</span><img loading="lazy" src="/images/{{r.photo}}" alt="После"><img loading="lazy" src="/images/{{r.before}}" alt="До" class="before"><input type="range" aria-label="Сравнить до и после" value="50"></div>
 {% elif r.photo or r.before %}<img loading="lazy" src="/images/{{r.photo or r.before}}" alt="{{r.title}}">{% endif %}
-<div><h3>{{r.title}}</h3>{% if r.text %}<p>{{r.text}}</p>{% endif %}</div>
+<div class="caption">{% if k=='works' %}<small>РАБОТА / {{'%02d'|format(loop.index)}}</small>{% endif %}<h3>{{r.title}}</h3>{% if r.text %}<p>{{r.text}}</p>{% endif %}</div>
 {% if r.price %}<strong>{{r.price}}</strong>{% endif %}
 {% if r.url %}<a href="{{r.url}}">Источник</a>{% endif %}
 </article>{% endfor %}</div>{% endif %}</section>
 {% endfor %}
-{% if h.about %}<section class="wrap" id="about"><h2>О мастерской</h2><p>{{h.about}}</p></section>{% endif %}
+{% if h.about %}<section class="wrap story" id="about">
+<div><h2>О мастерской</h2><p>{{h.about}}</p></div>
+{% include 'model.html' %}</section>{% endif %}
 {% if contact %}<section class="wrap" id="contacts"><h2>Контакты</h2>
 <div class="grid"><div>{% if c.address %}<h3>{{c.address}}</h3>{% endif %}<p>{{c.hours}}</p>
 {% if c.map %}<a class="btn" href="{{c.map}}">{{icon('route')}} Как проехать</a>{% endif %}</div>
