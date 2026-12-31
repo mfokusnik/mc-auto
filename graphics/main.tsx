@@ -709,6 +709,24 @@ function Gallery({ rows }: { rows: Row[] }) {
     </>
   );
 }
+function Seasons() {
+  const month = new Date().getMonth();
+  const current = month < 2 || month === 11 ? 0 : month < 5 ? 1 : month < 8 ? 2 : 3;
+  const seasons = [
+    {name:"Зима", subtitle:"Испытание морозом", id:"winter", category:"Диагностика", theme:"winter"},
+    {name:"Весна", subtitle:"После зимы", id:"spring", category:"Ходовая часть", theme:"spring"},
+    {name:"Лето", subtitle:"Время дорог", id:"summer", category:"Система охлаждения", theme:"summer"},
+    {name:"Осень", subtitle:"Готовность к холодам", id:"autumn", category:"Автоэлектрика", theme:"autumn"}
+  ];
+  return <div className="season-grid">{[...seasons.slice(current), ...seasons.slice(0,current)].map((season,i) => {
+    const entry = s.offers.find(r => r.id === season.id);
+    if (!entry) return null;
+    return <motion.article key={season.id} className={"season-poster season-"+season.theme} initial={{opacity:0,y:25}} whileInView={{opacity:1,y:0}} viewport={{once:true}} transition={{duration:.55,delay:i*.07}}>
+      <div className="season-art" aria-hidden="true"><img src="/static/studio.webp" alt="" /></div>
+      <div className="season-copy"><small>{i===0?"Текущий сезон":"МС АВТО / "+season.name}</small><h3>{season.name}</h3><strong>{entry.title || season.subtitle}</strong><p>{entry.text}</p><a href="#services">Услуги и цены <ArrowUpRight /></a></div>
+    </motion.article>;
+  })}</div>;
+}
 function Contacts() {
   return (
     <div className="contacts">
@@ -800,7 +818,7 @@ function Landing() {
                     <Contacts />
                   ) : (
                     <>
-                      {!!s[key]?.length && <Gallery rows={s[key]} />}
+                      {key === "offers" ? <><Seasons />{!!s.offers.filter(r => !["winter","spring","summer","autumn"].includes(r.id)).length && <Gallery rows={s.offers.filter(r => !["winter","spring","summer","autumn"].includes(r.id))} />}</> : !!s[key]?.length && <Gallery rows={s[key]} />}
                       {key === "reviews" && <>{!s.reviews?.length && <p className="note">Здесь будут опубликованы отзывы клиентов после проверки. Уже обращались в мастерскую? Поделитесь своим опытом.</p>}<Feedback /></>}
                     </>
                   )}
