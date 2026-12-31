@@ -6,12 +6,11 @@ if ! command -v docker >/dev/null || ! docker compose version >/dev/null 2>&1; t
   apt-get install -y docker.io docker-compose-v2
 fi
 systemctl enable --now docker
-mkdir -p /opt/mc-auto
+apt-get install -y git curl
+if [ ! -d /opt/mc-auto/.git ]; then
+  git clone https://github.com/mfokusnik/mc-auto.git /opt/mc-auto
+else
+  git -C /opt/mc-auto pull --ff-only
+fi
 cd /opt/mc-auto
-curl -fsSL https://raw.githubusercontent.com/mfokusnik/mc-auto/main/deploy/compose.yaml -o compose.yaml.new
-docker compose -f compose.yaml.new config -q
-mv compose.yaml.new compose.yaml
-curl -fsSL https://raw.githubusercontent.com/mfokusnik/mc-auto/main/deploy/Caddyfile -o Caddyfile
-docker compose pull
-docker compose up -d
-echo "MC AUTO: http://SERVER_IP/ ; admin: http://SERVER_IP/admin"
+bash deploy/setup.sh "$@"
