@@ -124,13 +124,35 @@ export function Model() {
 }
 function Header() {
   const [open, set] = useState(false);
+  const [active, setActive] = useState("");
+  const [compact, setCompact] = useState(false);
+  const {scrollYProgress} = useScroll();
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      setCompact(window.scrollY > 80);
+      const marker = Math.min(window.innerHeight * .35, 220);
+      let current = "";
+      for (const [key] of links) {
+        const el = document.getElementById(key);
+        if (el && el.getBoundingClientRect().top <= marker) current = key;
+      }
+      setActive(current);
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+    update();
+    window.addEventListener("scroll", schedule, {passive:true});
+    window.addEventListener("resize", schedule);
+    return () => {window.removeEventListener("scroll",schedule);window.removeEventListener("resize",schedule);cancelAnimationFrame(frame);};
+  }, []);
   return (
-    <header>
+    <header className={"site-header"+(compact?" compact":"")}>
       <div className="wrap bar">
         <Logo />
         <nav className={open ? "expanded" : ""}>
           {links.map(([k, t]) => (
-            <a key={k} href={"#" + k} onClick={() => set(false)}>
+            <a key={k} href={"#" + k} aria-current={active===k?"location":undefined} onClick={() => set(false)}>
               {t}
             </a>
           ))}
@@ -152,6 +174,7 @@ function Header() {
           </button>
         )}
       </div>
+      <div className="dash-track" aria-hidden="true"><motion.div className="dash-fill" style={{scaleX:scrollYProgress}} /></div>
     </header>
   );
 }
