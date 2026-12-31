@@ -20,7 +20,6 @@ import {
   Menu,
   X,
   ChevronRight,
-  Box,
   ArrowLeft,
   ArrowRight,
   CarFront,
@@ -86,32 +85,28 @@ export function Logo() {
 }
 export function Model() {
   const ref = useRef<HTMLDivElement>(null);
-  const [label, set] = useState("Смотреть в 3D");
-  async function launch() {
-    set("Загрузка…");
-    try {
-      const path = "/static/viewer.js";
-      const viewer = await import(/* @vite-ignore */ path);
-      if (ref.current) viewer.start(ref.current);
-    } catch {
-      set("3D недоступно");
-    }
-  }
+  useEffect(() => {
+    const box = ref.current;
+    if (!box) return;
+    let cancelled = false;
+    const observer = new IntersectionObserver(async ([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      try {
+        const path = "/static/viewer.js";
+        const viewer = await import(/* @vite-ignore */ path);
+        if (!cancelled) viewer.start(box);
+      } catch { /* Static emblem remains available without WebGL. */ }
+    }, { rootMargin: "200px" });
+    observer.observe(box);
+    return () => { cancelled = true; observer.disconnect(); };
+  }, []);
   return (
     <div className="exhibit" ref={ref}>
       <div className="model">
         <img src="/emblem.svg" alt="Эмблема" />
         <canvas aria-label="Модель эмблемы" />
       </div>
-      <button
-        type="button"
-        className="launch outline"
-        disabled={label !== "Смотреть в 3D"}
-        onClick={launch}
-      >
-        <Box />
-        {label}
-      </button>
       <div className="model-tools">
         <button className="play" type="button">
           Пауза
@@ -561,6 +556,9 @@ function Prices({ initial }: { initial: string }) {
         Ориентировочные цены за работу. Запчасти и расходники рассчитываются
         отдельно. Наличие услуги и итоговую стоимость уточните у мастера.
       </p>
+      <div className="tools category-shortcuts">
+        {cats.map((t) => <button key={t} className={cat === t ? "cta" : "outline"} aria-pressed={cat === t} onClick={() => { select(cat === t ? "" : t); show(8); }}>{t}</button>)}
+      </div>
       <div className="tools">
         <label className="search">
           <Search />
@@ -751,6 +749,19 @@ function Landing() {
       <Header />
       <main>
         <Hero choose={(value) => update((f) => ({ value, id: f.id + 1 }))} />
+        <section className="block">
+          <div className="wrap">
+            <h2>От обращения <em>до ремонта</em></h2>
+            <div className="cards">
+              {[
+                ["01 · Обращение", "Расскажите мастеру о симптомах и назовите модель автомобиля."],
+                ["02 · Осмотр", "Уточните причину неисправности и перечень необходимых работ."],
+                ["03 · Согласование", "Обсудите стоимость, запчасти и сроки до начала ремонта."],
+                ["04 · Результат", "Уточните выполненные работы и рекомендации по обслуживанию."]
+              ].map(([title,text], i) => <Card key={title} r={{id: title, title, text, seq: String(i)}} />)}
+            </div>
+          </div>
+        </section>
         {links.map(([key, title]) => (
           <motion.section
             key={key}
@@ -790,7 +801,7 @@ function Landing() {
                   ) : (
                     <>
                       {!!s[key]?.length && <Gallery rows={s[key]} />}
-                      {key === "reviews" && <Feedback />}
+                      {key === "reviews" && <>{!s.reviews?.length && <p className="note">Здесь будут опубликованы отзывы клиентов после проверки. Уже обращались в мастерскую? Поделитесь своим опытом.</p>}<Feedback /></>}
                     </>
                   )}
                 </>
