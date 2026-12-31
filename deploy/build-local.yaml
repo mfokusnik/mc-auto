@@ -1,0 +1,5 @@
+services:
+  site:
+    image: mc-auto:local
+    build:
+      context: ..
