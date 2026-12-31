@@ -1468,3 +1468,28 @@ main .season-weather{opacity:.16}
 #offers .card p{color:#c6cdd5}
 #offers .pager{display:none}
 #offers .season-copy a{color:#ffb18f}
+
+
+/* Editorial layout: workshop process, visual rhythm and restrained interactions. */
+main .process-section{background:#f7f7f5!important;color:#171b20!important}
+.process-section .eyebrow{color:#626872;margin-bottom:18px}
+.process-section h2{max-width:13em}
+.process-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid #c8cbd0}
+.process-step{padding:28px clamp(12px,2vw,32px) 12px;border-right:1px solid #d9dbdf;min-width:0}
+.process-step:first-child{padding-left:0}
+.process-step:last-child{border-right:0}
+.process-num{display:block;font:700 48px/1 Oswald,sans-serif;color:#a84322;margin-bottom:28px;font-variant-numeric:tabular-nums}
+.process-step h3{font-size:clamp(18px,1.6vw,25px);margin-bottom:12px}
+.process-step p{color:#565d66;line-height:1.65;font-size:15px}
+#services{background:#fff}
+#works{background:#eceef0}
+#reviews{background:#f7f7f5}
+#faq{background:#fff}
+#reviews .card{background:#fff;border:1px solid #dce0e4;box-shadow:none}
+#reviews .card h3{font-size:19px;letter-spacing:-.015em}
+#reviews .card p{line-height:1.7;font-size:15px}
+#offers .season-poster{min-height:clamp(380px,36vw,540px)}
+#offers .season-copy h3{font-size:clamp(44px,5.3vw,84px);text-shadow:none}
+#offers .season-art:after{background:linear-gradient(0deg,#10151af5,#10151ac4 34%,transparent 85%)}
+@media(min-width:1000px){#offers .season-poster:first-child{grid-column:1/-1;min-height:480px}#offers .season-poster:first-child .season-copy{max-width:65%}#offers .season-poster:last-child:nth-child(even){grid-column:1/-1}}
+@media(max-width:740px){.process-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.process-step{padding:20px 12px;border-bottom:1px solid #d9dbdf}.process-step:nth-child(odd){padding-left:0}.process-step:nth-child(even){border-right:0}.process-num{font-size:38px;margin-bottom:16px}}
