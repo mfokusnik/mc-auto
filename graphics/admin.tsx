@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import {
   Home,
   Shield,
+  X,
   MapPin,
   Wrench,
   Images,
@@ -149,7 +150,7 @@ function Entry({ row, i, n }: { row: Row; i: number; n: number }) {
   return (
     <form action={"/admin/" + k} method="post" className="entry">
       <Hidden id={row.id} />
-      <a href={"?section=" + k + "&edit=" + row.id + "#editor"}>
+      <a href={"?section=" + k + "&edit=" + row.id}>
         <Pencil />
         {row.title}
         {row.price && <strong>{row.price}</strong>}
@@ -179,6 +180,15 @@ function Entry({ row, i, n }: { row: Row; i: number; n: number }) {
 }
 export default function Admin() {
   const [search, find] = useState("");
+  const drawerRef = useRef<HTMLDialogElement>(null);
+  const listSection = !["home","contacts","brand","security"].includes(k);
+  const drawerOpen = listSection && (Boolean(current?.id) || new URLSearchParams(location.search).has("new"));
+  useEffect(() => {
+    const dialog = drawerRef.current;
+    if (drawerOpen && dialog && !dialog.open) dialog.showModal();
+    return () => { if (dialog?.open) dialog.close(); };
+  }, [drawerOpen]);
+  const closeDrawer = () => { location.href = "?section=" + k; };
   const messages = data.messages.map((v) => (
     <p role="status" key={v}>
       {v}
@@ -210,6 +220,26 @@ export default function Admin() {
   const single = ["home", "contacts"].includes(k),
     rows = single ? [] : site[k] || [];
   const title = (key: string) => key === "security" ? "Безопасность" : fields[key]?.[0] || "Фирменный стиль";
+  const editor = k !== "brand" && k !== "security" ? (            <form
+              method="post"
+              action={"/admin/" + k}
+              id="editor"
+              encType="multipart/form-data"
+              className="panel"
+            >
+              
+              <Hidden id={current.id} />
+              {Object.entries(fields[k][1]).map(([name, title]) => (
+                <Field key={name} name={name} title={title} />
+              ))}
+              <div className="actions">
+                <button className="cta">
+                  <Check />
+                  Сохранить на сайте
+                </button>
+                {!single && <a href={"?section=" + k}>Отмена</a>}
+              </div>
+            </form>) : null;
   return (
     <div className="admin">
       <aside>
@@ -244,7 +274,7 @@ export default function Admin() {
           {!single && k !== "brand" && k !== "security" && (
             <a
               className="cta black"
-              href={current?.id ? "?section=" + k + "#editor" : "#editor"}
+              href={"?section=" + k + "&new=1"}
             >
               <Plus />
               Добавить
@@ -315,28 +345,13 @@ export default function Admin() {
                 )}
               </>
             )}
-            <form
-              method="post"
-              action={"/admin/" + k}
-              id="editor"
-              encType="multipart/form-data"
-              className="panel"
-            >
-              {!single && (
-                <h3>{current.id ? "Редактирование" : "Новая запись"}</h3>
-              )}
-              <Hidden id={current.id} />
-              {Object.entries(fields[k][1]).map(([name, title]) => (
-                <Field key={name} name={name} title={title} />
-              ))}
-              <div className="actions">
-                <button className="cta">
-                  <Check />
-                  Сохранить на сайте
-                </button>
-                {current.id && <a href={"?section=" + k}>Отмена</a>}
+            {single ? null : <dialog ref={drawerRef} className="admin-drawer" onCancel={e=>{e.preventDefault();closeDrawer();}} onClick={e=>{if(e.target===e.currentTarget)closeDrawer();}}>
+              <div className="drawer-inner">
+                <div className="drawer-heading"><h3>{current.id ? "Редактирование" : "Новая запись"}</h3><button type="button" aria-label="Закрыть" onClick={closeDrawer}><X /></button></div>
+                {editor}
               </div>
-            </form>
+            </dialog>}
+            {single && editor}
           </>
         )}
       </motion.main>
