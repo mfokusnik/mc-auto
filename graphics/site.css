@@ -1391,3 +1391,18 @@ main > .block:nth-of-type(2) .card {width:100%;}
 .season-summer .season-weather{background:radial-gradient(ellipse at 80% 12%,#ffda8277,transparent 45%)}
 .season-autumn .season-weather{background:radial-gradient(ellipse at 30% 25%,#f6a14a44,transparent 48%)}
 @media(prefers-reduced-motion:reduce){.season-art img{transform:none!important}}
+
+
+/* Persistent dashboard-inspired navigation, without changing document height. */
+.site-header{position:sticky;top:0;z-index:30;background:#fff;transition:background .25s,color .25s,box-shadow .25s}
+.site-header.compact{background:#171a20;color:#f4f5f7;box-shadow:0 8px 24px #0003}
+.site-header .bar nav a{position:relative;padding:12px 0}
+.site-header .bar nav a[aria-current="location"]{color:#ff794a}
+.site-header .bar nav a[aria-current="location"]:after{content:"";position:absolute;bottom:3px;left:0;right:0;height:3px;background:#ff561e;transform:skewX(-24deg)}
+.site-header.compact .logo{color:#fff}
+.site-header.compact .number{color:#fff}
+.dash-track{height:4px;position:relative;background:repeating-linear-gradient(90deg,#7c838855 0 1px,transparent 1px 12px),#31363d;overflow:hidden}
+.dash-fill{height:100%;width:100%;transform-origin:left center;background:linear-gradient(90deg,#c74312,#ff561e 75%,#ffbd75)}
+main section[id]{scroll-margin-top:110px}
+@media(max-width:900px){.site-header.compact .bar nav.expanded{background:#171a20;color:white}.site-header .bar nav a{padding:8px 0}main section[id]{scroll-margin-top:85px}}
+@media(prefers-reduced-motion:reduce){.site-header{transition:none}}
