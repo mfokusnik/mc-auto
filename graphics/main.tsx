@@ -105,20 +105,9 @@ export function Model() {
     <div className="exhibit" ref={ref}>
       <div className="model">
         <img src="/emblem.svg" alt="Эмблема" />
-        <canvas aria-label="Модель эмблемы" />
+        <canvas tabIndex={0} aria-label="Трёхмерная эмблема. Поворот перетаскиванием или стрелками клавиатуры." />
       </div>
-      <div className="model-tools">
-        <button className="play" type="button">
-          Пауза
-        </button>
-        <input
-          type="range"
-          min="-80"
-          max="80"
-          defaultValue="-18"
-          aria-label="Угол поворота"
-        />
-      </div>
+      <span className="badge-hint">Перетащите, чтобы рассмотреть</span>
     </div>
   );
 }
@@ -856,11 +845,12 @@ function Landing() {
                 <Prices key={filter.id} initial={filter.value} />
               ) : key === "about" ? (
                 <div className="about">
-                  <div>
+                  <div className="about-copy">
+                    <span className="eyebrow"><i /> Металл · Механика · Мастерство</span>
                     <h2>О мастерской</h2>
                     <p>{h.about}</p>
                   </div>
-                  <Model />
+                  <div className="badge-stage"><span className="badge-index" aria-hidden="true">МС / 01</span><span className="badge-coordinate" aria-hidden="true">ENGINEERING / 360°</span><Model /></div>
                 </div>
               ) : (
                 <>
