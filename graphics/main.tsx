@@ -710,14 +710,22 @@ function Gallery({ rows }: { rows: Row[] }) {
   );
 }
 function RepairArt({ kind }: { kind: string }) {
-  return <div className={"repair-art repair-"+kind} aria-hidden="true">
+  const ref = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
+  const {scrollYProgress} = useScroll({target:ref,offset:["start end","end start"]});
+  const phase = useTransform(scrollYProgress,[0,1],[0,1]);
+  const angle = useTransform(phase,[0,1],[0,720]);
+  const flow = useTransform(phase,[0,1],[0,-180]);
+  const spring = useTransform(phase,[0,.5,1],[1,.72,1]);
+  const scan = useTransform(phase,[0,1],[0,300]);
+  return <div ref={ref} className={"repair-art repair-"+kind} aria-hidden="true">
     <svg viewBox="0 0 480 270" fill="none">
       <path d="M0 225H480M0 45H480M80 0V270M400 0V270" stroke="#ffffff12"/>
-      {kind === "brakes" ? <g transform="translate(240 135)"><g className="repair-spin"><circle r="91" fill="#59616b" stroke="#aeb6bf" strokeWidth="4"/><circle r="70" stroke="#262c34" strokeWidth="22" strokeDasharray="3 9"/><circle r="36" fill="#242a32" stroke="#c5cbd1" strokeWidth="5"/>{[0,60,120,180,240,300].map(a=><circle key={a} cx="0" cy="-23" r="5" fill="#aeb6bf" transform={"rotate("+a+")"}/>)}</g><rect x="58" y="-48" width="44" height="96" rx="13" fill="#ff561e" stroke="#ffab83" strokeWidth="3"/></g>
-      : kind === "oil" || kind === "cooling" ? <g><path d="M130 70H350V200H130Z" fill="#343b45" stroke="#818b99" strokeWidth="4"/><path d="M150 90H330V180H150Z" stroke="#111820" strokeWidth="18" strokeLinejoin="round"/><path className="repair-flow" d="M150 90H330V180H150Z" stroke={kind==="oil"?"#ffb23d":"#57c8ff"} strokeWidth="9" strokeDasharray="18 13" strokeLinejoin="round"/><circle cx="240" cy="135" r="25" stroke="#aeb6bf" strokeWidth="5"/><path d="M225 135H255M240 120V150" stroke="#aeb6bf" strokeWidth="4"/></g>
-      : kind === "suspension" ? <g transform="translate(240 135) rotate(25)"><rect x="-13" y="-105" width="26" height="210" rx="9" fill="#aeb6bf"/><g className="repair-spring"><rect x="-32" y="12" width="64" height="87" rx="9" fill="#58616e"/><path d="M-42 -80L42 -64L-42 -48L42 -32L-42 -16L42 0L-42 16L42 32" stroke="#ff561e" strokeWidth="10" strokeLinejoin="round"/></g><ellipse cy="-105" rx="33" ry="9" fill="#aeb6bf"/></g>
-      : kind === "timing" ? <g><rect x="124" y="52" width="232" height="166" rx="80" stroke="#626c79" strokeWidth="19"/><rect className="repair-flow" x="124" y="52" width="232" height="166" rx="80" stroke="#ff8a51" strokeWidth="5" strokeDasharray="5 12"/>{[180,300].map(x=><g key={x} transform={"translate("+x+" 135)"}><g className="repair-spin"><circle r="49" fill="#414a55" stroke="#aeb6bf" strokeWidth="9" strokeDasharray="7 5"/><path d="M-35 0H35M0 -35V35" stroke="#aeb6bf" strokeWidth="8"/><circle r="12" fill="#171c24"/></g></g>)}</g>
-      : <g><path d="M85 173L112 128L162 113L190 75H291L333 113L381 128L398 173Z" stroke="#aeb6bf" strokeWidth="4" fill="#303a46"/><circle cx="151" cy="173" r="24" fill="#171c24" stroke="#aeb6bf" strokeWidth="5"/><circle cx="331" cy="173" r="24" fill="#171c24" stroke="#aeb6bf" strokeWidth="5"/><path d="M105 220H155L170 205L190 235L210 195L230 220H375" stroke="#ff794a" strokeWidth="3"/><rect className="repair-scan" x="90" y="60" width="3" height="140" fill="#ff794a"/></g>}
+      {kind === "brakes" ? <g transform="translate(240 135)"><motion.g className="repair-spin" style={{rotate:reduced?0:angle}}><circle r="91" fill="#59616b" stroke="#aeb6bf" strokeWidth="4"/><circle r="70" stroke="#262c34" strokeWidth="22" strokeDasharray="3 9"/><circle r="36" fill="#242a32" stroke="#c5cbd1" strokeWidth="5"/>{[0,60,120,180,240,300].map(a=><circle key={a} cx="0" cy="-23" r="5" fill="#aeb6bf" transform={"rotate("+a+")"}/>)}</motion.g><rect x="58" y="-48" width="44" height="96" rx="13" fill="#ff561e" stroke="#ffab83" strokeWidth="3"/></g>
+      : kind === "oil" || kind === "cooling" ? <g><path d="M130 70H350V200H130Z" fill="#343b45" stroke="#818b99" strokeWidth="4"/><path d="M150 90H330V180H150Z" stroke="#111820" strokeWidth="18" strokeLinejoin="round"/><motion.path style={{strokeDashoffset:reduced?0:flow}} className="repair-flow" d="M150 90H330V180H150Z" stroke={kind==="oil"?"#ffb23d":"#57c8ff"} strokeWidth="9" strokeDasharray="18 13" strokeLinejoin="round"/><circle cx="240" cy="135" r="25" stroke="#aeb6bf" strokeWidth="5"/><path d="M225 135H255M240 120V150" stroke="#aeb6bf" strokeWidth="4"/></g>
+      : kind === "suspension" ? <g transform="translate(240 135) rotate(25)"><rect x="-13" y="-105" width="26" height="210" rx="9" fill="#aeb6bf"/><motion.g className="repair-spring" style={{scaleY:reduced?1:spring}}> <rect x="-32" y="12" width="64" height="87" rx="9" fill="#58616e"/><path d="M-42 -80L42 -64L-42 -48L42 -32L-42 -16L42 0L-42 16L42 32" stroke="#ff561e" strokeWidth="10" strokeLinejoin="round"/></motion.g><ellipse cy="-105" rx="33" ry="9" fill="#aeb6bf"/></g>
+      : kind === "timing" ? <g><rect x="124" y="52" width="232" height="166" rx="80" stroke="#626c79" strokeWidth="19"/><motion.rect style={{strokeDashoffset:reduced?0:flow}} className="repair-flow" x="124" y="52" width="232" height="166" rx="80" stroke="#ff8a51" strokeWidth="5" strokeDasharray="5 12"/>{[180,300].map(x=><g key={x} transform={"translate("+x+" 135)"}><motion.g className="repair-spin" style={{rotate:reduced?0:angle}}><circle r="49" fill="#414a55" stroke="#aeb6bf" strokeWidth="9" strokeDasharray="7 5"/><path d="M-35 0H35M0 -35V35" stroke="#aeb6bf" strokeWidth="8"/><circle r="12" fill="#171c24"/></motion.g></g>)}</g>
+      : <g><path d="M85 173L112 128L162 113L190 75H291L333 113L381 128L398 173Z" stroke="#aeb6bf" strokeWidth="4" fill="#303a46"/><circle cx="151" cy="173" r="24" fill="#171c24" stroke="#aeb6bf" strokeWidth="5"/><circle cx="331" cy="173" r="24" fill="#171c24" stroke="#aeb6bf" strokeWidth="5"/><path d="M105 220H155L170 205L190 235L210 195L230 220H375" stroke="#ff794a" strokeWidth="3"/><motion.rect style={{x:reduced?0:scan}} className="repair-scan" x="90" y="60" width="3" height="140" fill="#ff794a"/></g>}
     </svg><small>Схематическая иллюстрация</small>
   </div>;
 }
@@ -730,6 +738,14 @@ function RepairStories({rows,choose}: {rows:Row[];choose:(value:string)=>void}) 
       <div className="repair-copy"><small>Разбор / {String(i+1).padStart(2,"0")}</small><h3>{r.title}</h3><p>{r.text}</p>{service && <p className="repair-price">{service.title} · {service.price} {service.unit}</p>}<a className="outline" href="#services" onClick={()=>choose(service?.category || "")}>Посмотреть услуги <ArrowUpRight/></a></div>
     </motion.article>;
   })}</div></>;
+}
+function SeasonArt() {
+  const ref=useRef<HTMLDivElement>(null);
+  const reduced=useReducedMotion();
+  const {scrollYProgress}=useScroll({target:ref,offset:["start end","end start"]});
+  const y=useTransform(scrollYProgress,[0,1],["-7%","7%"]);
+  const scale=useTransform(scrollYProgress,[0,.5,1],[1.12,1.2,1.12]);
+  return <div ref={ref} className="season-art" aria-hidden="true"><motion.img src="/static/studio.webp" alt="" style={{y:reduced?0:y,scale:reduced?1:scale}}/><div className="season-weather"/></div>;
 }
 function Seasons() {
   const month = new Date().getMonth();
@@ -744,7 +760,7 @@ function Seasons() {
     const entry = s.offers.find(r => r.id === season.id);
     if (!entry) return null;
     return <motion.article key={season.id} className={"season-poster season-"+season.theme} initial={{opacity:0,y:25}} whileInView={{opacity:1,y:0}} viewport={{once:true}} transition={{duration:.55,delay:i*.07}}>
-      <div className="season-art" aria-hidden="true"><img src="/static/studio.webp" alt="" /></div>
+      <SeasonArt />
       <div className="season-copy"><small>{i===0?"Текущий сезон":"МС АВТО / "+season.name}</small><h3>{season.name}</h3><strong>{entry.title || season.subtitle}</strong><p>{entry.text}</p><a href="#services">Услуги и цены <ArrowUpRight /></a></div>
     </motion.article>;
   })}</div>;
