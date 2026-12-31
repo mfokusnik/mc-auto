@@ -1516,3 +1516,19 @@ main .process-section{background:#f7f7f5!important;color:#171b20!important}
 .review-index button[aria-pressed=true]:after{background:#c94b25;height:3px}
 #reviews .feedback{margin-top:40px}
 @media(max-width:740px){#reviews .review-showcase{grid-template-columns:1fr;gap:24px}.review-meta{flex-direction:row;align-items:center;flex-wrap:wrap}.review-meta strong{font-size:38px}.review-controls{margin-left:auto}.review-content{min-height:0}.review-content blockquote{font-size:24px}}
+
+/* Seasonal feature: a single editorial composition, not an orphaned card. */
+#offers .season-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#offers .season-poster:first-child,#offers .season-poster:last-child:nth-child(even){grid-column:auto}
+#offers .season-poster:first-child .season-copy{max-width:none}
+#offers .season-poster{min-height:380px}
+#offers .season-count-3 .season-poster:first-child{grid-column:1/-1}
+#offers .season-count-1{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:0;border:1px solid #ffffff25;border-radius:6px;overflow:hidden}
+#offers .season-count-1 .season-poster{border:0;border-radius:0;min-height:460px}
+#offers .season-count-1 .season-guide{border:0;border-left:1px solid #ffffff20;border-radius:0;background:#151b22;padding:clamp(24px,3vw,48px)}
+#offers .season-count-1 .season-guide h3{font-size:clamp(26px,2.8vw,42px)}
+#offers .season-count-1 .season-copy{padding:clamp(24px,3vw,48px)}
+#offers .season-count-1 .season-copy h3{font-size:clamp(56px,7vw,110px)}
+#offers .season-guide .cta{width:100%}
+#offers .cards{margin-top:24px}
+@media(max-width:740px){#offers .season-grid,#offers .season-count-1{grid-template-columns:1fr}#offers .season-count-1 .season-poster{min-height:365px}#offers .season-count-1 .season-guide{border-left:0;border-top:1px solid #ffffff20}}
