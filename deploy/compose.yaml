@@ -37,8 +37,6 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    ports:
-      - "80:8000"
     volumes:
       - garage:/app/data
       - keys:/keys:ro
@@ -48,7 +46,24 @@ services:
       PGUSER: garage
       DB_PASSWORD_FILE: /keys/password
       HTTPS_ONLY: ${HTTPS_ONLY:-0}
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - site
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-http://159.200.2.47}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
 volumes:
+  caddy_data:
+  caddy_config:
   garage:
   postgres:
   keys:
