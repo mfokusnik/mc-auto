@@ -29,3 +29,24 @@ jobs:
         run: docker compose logs --tail 80 db site
       - if: always()
         run: docker compose down
+  publish:
+    needs: smoke
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/mfokusnik/mc-auto:latest
+            ghcr.io/mfokusnik/mc-auto:sha-${{ github.sha }}
+          labels: org.opencontainers.image.source=https://github.com/mfokusnik/mc-auto
