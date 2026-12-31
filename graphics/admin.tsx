@@ -2,6 +2,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Home,
+  Shield,
   MapPin,
   Wrench,
   Images,
@@ -34,6 +35,7 @@ const icons: Record<string, typeof Home> = {
   faq: HelpCircle,
   social: Share2,
   brand: Box,
+  security: Shield,
 };
 const { section: k, site, fields, version, token, current } = data;
 function Hidden({ id = "" }) {
@@ -207,7 +209,7 @@ export default function Admin() {
     );
   const single = ["home", "contacts"].includes(k),
     rows = single ? [] : site[k] || [];
-  const title = (key: string) => fields[key]?.[0] || "Фирменный стиль";
+  const title = (key: string) => key === "security" ? "Безопасность" : fields[key]?.[0] || "Фирменный стиль";
   return (
     <div className="admin">
       <aside>
@@ -239,7 +241,7 @@ export default function Admin() {
         </div>
         <div className="sectionTitle">
           <h2>{title(k)}</h2>
-          {!single && k !== "brand" && (
+          {!single && k !== "brand" && k !== "security" && (
             <a
               className="cta black"
               href={current?.id ? "?section=" + k + "#editor" : "#editor"}
@@ -283,6 +285,16 @@ export default function Admin() {
         )}
         {k === "brand" ? (
           <Brand />
+        ) : k === "security" ? (
+          <form className="panel" method="post" action="/admin/security">
+            <Hidden />
+            <h3>Смена пароля</h3>
+            <label>Текущий пароль<input type="password" name="current_password" autoComplete="current-password" required /></label>
+            <label>Новый пароль<input type="password" name="new_password" autoComplete="new-password" minLength={12} maxLength={128} required /></label>
+            <label>Повторите новый пароль<input type="password" name="confirm_password" autoComplete="new-password" minLength={12} maxLength={128} required /></label>
+            <p>Минимум 12 символов. После смены пароля потребуется снова войти.</p>
+            <button className="cta"><Check /> Сохранить пароль</button>
+          </form>
         ) : (
           <>
             {!single && (
