@@ -911,9 +911,6 @@ function Landing() {
       <footer>
         <div className="wrap bar">
           <Logo />
-          <a href="/admin">
-            Вход для мастера <ChevronRight />
-          </a>
           <a href="#" aria-label="Вверх">
             <ArrowUp />
           </a>
