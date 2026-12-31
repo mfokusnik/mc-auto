@@ -45,7 +45,7 @@ services:
       PGDATABASE: mcauto
       PGUSER: garage
       DB_PASSWORD_FILE: /keys/password
-      HTTPS_ONLY: ${HTTPS_ONLY:-0}
+      HTTPS_ONLY: ${HTTPS_ONLY:-1}
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
@@ -56,9 +56,10 @@ services:
       - "443:443"
       - "443:443/udp"
     environment:
-      SITE_ADDRESS: ${SITE_ADDRESS:-http://159.200.2.47}
+      SITE_ADDRESS: ${SITE_ADDRESS:?Run deploy/setup.sh first}
+      ACME_PROFILE: ${ACME_PROFILE:-shortlived}
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./Caddyfile.auto:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
 volumes:
