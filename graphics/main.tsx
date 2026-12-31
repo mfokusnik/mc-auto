@@ -725,6 +725,18 @@ function Gallery({ rows }: { rows: Row[] }) {
     </>
   );
 }
+function ReviewShowcase({rows}: {rows:Row[]}) {
+  const [index,setIndex]=useState(0);
+  const current=rows[index];
+  if(!current) return null;
+  const demo=current.id.startsWith("demo-review-");
+  const step=(delta:number)=>setIndex(i=>(i+delta+rows.length)%rows.length);
+  return <div className="review-showcase">
+    <div className="review-meta"><span className="eyebrow">Обратная связь</span><strong>{String(index+1).padStart(2,"0")} <small>/ {String(rows.length).padStart(2,"0")}</small></strong><div className="review-controls"><button aria-label="Предыдущий отзыв" onClick={()=>step(-1)} disabled={rows.length<2}><ArrowLeft/></button><button aria-label="Следующий отзыв" onClick={()=>step(1)} disabled={rows.length<2}><ArrowRight/></button></div></div>
+    <div className="review-content" aria-live="polite"><AnimatePresence mode="wait" initial={false}><motion.div key={current.id} initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-8}} transition={{duration:.2}}><span className="review-quote" aria-hidden="true">“</span>{demo && <small className="review-demo">Демонстрационный пример</small>}<blockquote>{demo?current.text.replace(/^Демонстрационный отзыв\.\s*/,""):current.text}</blockquote><p className="review-author">{current.title}</p>{current.url && <a href={current.url}>Источник <ArrowUpRight/></a>}</motion.div></AnimatePresence></div>
+    <div className="review-index">{rows.map((r,i)=><button key={r.id} aria-label={"Отзыв "+(i+1)} aria-pressed={i===index} onClick={()=>setIndex(i)} />)}</div>
+  </div>;
+}
 function RepairArt({ kind }: { kind: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
@@ -886,7 +898,7 @@ function Landing() {
                     <Contacts />
                   ) : (
                     <>
-                      {key === "offers" ? <><Seasons />{!!s.offers.filter(r => !["winter","spring","summer","autumn"].includes(r.id)).length && <Gallery rows={s.offers.filter(r => !["winter","spring","summer","autumn"].includes(r.id))} />}</> : key === "works" ? <RepairStories rows={s.works} choose={(value)=>update(f=>({value,id:f.id+1}))}/> : !!s[key]?.length && <Gallery rows={s[key]} />}
+                      {key === "offers" ? <><Seasons />{!!s.offers.filter(r => !["winter","spring","summer","autumn"].includes(r.id)).length && <Gallery rows={s.offers.filter(r => !["winter","spring","summer","autumn"].includes(r.id))} />}</> : key === "works" ? <RepairStories rows={s.works} choose={(value)=>update(f=>({value,id:f.id+1}))}/> : key === "reviews" ? <ReviewShowcase rows={s.reviews || []}/> : !!s[key]?.length && <Gallery rows={s[key]} />}
                       {key === "reviews" && <>{!s.reviews?.length && <p className="note">Здесь будут опубликованы отзывы клиентов после проверки. Уже обращались в мастерскую? Поделитесь своим опытом.</p>}<Feedback /></>}
                     </>
                   )}
