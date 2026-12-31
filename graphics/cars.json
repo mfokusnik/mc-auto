@@ -1,0 +1,775 @@
+[
+  {
+    "brand": "Toyota",
+    "aliases": "Тойота",
+    "models": [
+      "Camry",
+      "Corolla",
+      "RAV4",
+      "Land Cruiser",
+      "Prado",
+      "Avensis",
+      "Prius",
+      "Vitz",
+      "Yaris",
+      "Passo",
+      "Probox",
+      "Succeed",
+      "Wish",
+      "Allion",
+      "Premio",
+      "Mark II",
+      "Mark X",
+      "Chaser",
+      "Cresta",
+      "Crown",
+      "Harrier",
+      "Highlander",
+      "Alphard",
+      "Noah",
+      "Voxy",
+      "Estima",
+      "Hiace",
+      "Hilux",
+      "Fortuner",
+      "Aqua",
+      "Fielder",
+      "Axio",
+      "Runx",
+      "Spacio",
+      "Carina",
+      "Corona",
+      "Caldina",
+      "Funcargo",
+      "Ist",
+      "Raum",
+      "Ractis",
+      "Rush",
+      "C-HR"
+    ]
+  },
+  {
+    "brand": "Nissan",
+    "aliases": "Ниссан",
+    "models": [
+      "Almera",
+      "Qashqai",
+      "X-Trail",
+      "Note",
+      "Tiida",
+      "March",
+      "Micra",
+      "Sunny",
+      "Bluebird",
+      "Sylphy",
+      "Teana",
+      "Primera",
+      "Serena",
+      "Elgrand",
+      "Patrol",
+      "Pathfinder",
+      "Juke",
+      "Murano",
+      "Leaf",
+      "AD",
+      "Wingroad",
+      "Cube",
+      "Dayz",
+      "Atlas",
+      "Navara"
+    ]
+  },
+  {
+    "brand": "Honda",
+    "aliases": "Хонда",
+    "models": [
+      "Fit",
+      "Jazz",
+      "Civic",
+      "Accord",
+      "CR-V",
+      "HR-V",
+      "Vezel",
+      "Freed",
+      "Stepwgn",
+      "Odyssey",
+      "Stream",
+      "Airwave",
+      "Shuttle",
+      "Insight",
+      "Integra",
+      "Domani",
+      "Partner",
+      "Life",
+      "N-Box",
+      "Pilot"
+    ]
+  },
+  {
+    "brand": "Mazda",
+    "aliases": "Мазда",
+    "models": [
+      "2",
+      "3",
+      "6",
+      "Demio",
+      "Axela",
+      "Atenza",
+      "CX-3",
+      "CX-5",
+      "CX-7",
+      "CX-9",
+      "CX-30",
+      "Premacy",
+      "MPV",
+      "Capella",
+      "Familia",
+      "Bongo",
+      "Tribute"
+    ]
+  },
+  {
+    "brand": "Subaru",
+    "aliases": "Субару",
+    "models": [
+      "Forester",
+      "Impreza",
+      "Legacy",
+      "Outback",
+      "Levorg",
+      "XV",
+      "Crosstrek",
+      "WRX",
+      "Exiga",
+      "Tribeca"
+    ]
+  },
+  {
+    "brand": "Mitsubishi",
+    "aliases": "Мицубиси Митсубиши",
+    "models": [
+      "Lancer",
+      "Outlander",
+      "ASX",
+      "Pajero",
+      "Pajero Sport",
+      "Delica",
+      "Galant",
+      "Colt",
+      "Grandis",
+      "Mirage",
+      "RVR",
+      "Chariot",
+      "L200",
+      "Eclipse Cross"
+    ]
+  },
+  {
+    "brand": "Suzuki",
+    "aliases": "Сузуки",
+    "models": [
+      "Swift",
+      "Vitara",
+      "Grand Vitara",
+      "SX4",
+      "Jimny",
+      "Escudo",
+      "Solio",
+      "Wagon R",
+      "Alto",
+      "Every",
+      "Ignis"
+    ]
+  },
+  {
+    "brand": "Daihatsu",
+    "aliases": "Дайхатсу",
+    "models": [
+      "Terios",
+      "Mira",
+      "Move",
+      "Tanto",
+      "Hijet",
+      "Rocky",
+      "Cast",
+      "Wake"
+    ]
+  },
+  {
+    "brand": "LADA",
+    "aliases": "Лада ВАЗ Жигули",
+    "models": [
+      "Granta",
+      "Vesta",
+      "Niva Legend",
+      "Niva Travel",
+      "Largus",
+      "Kalina",
+      "Priorа",
+      "XRAY",
+      "2107",
+      "2109",
+      "2110",
+      "2112",
+      "2114",
+      "2115"
+    ]
+  },
+  {
+    "brand": "UAZ",
+    "aliases": "УАЗ",
+    "models": [
+      "Patriot",
+      "Hunter",
+      "Pickup",
+      "Буханка"
+    ]
+  },
+  {
+    "brand": "GAZ",
+    "aliases": "ГАЗ",
+    "models": [
+      "Газель",
+      "Соболь",
+      "Волга",
+      "Газель Next"
+    ]
+  },
+  {
+    "brand": "Hyundai",
+    "aliases": "Хендай Хёндай Хундай",
+    "models": [
+      "Solaris",
+      "Creta",
+      "Tucson",
+      "Santa Fe",
+      "Accent",
+      "Elantra",
+      "Sonata",
+      "Getz",
+      "i30",
+      "i40",
+      "Starex",
+      "Palisade"
+    ]
+  },
+  {
+    "brand": "Kia",
+    "aliases": "Киа",
+    "models": [
+      "Rio",
+      "Ceed",
+      "Sportage",
+      "Sorento",
+      "K5",
+      "Optima",
+      "Cerato",
+      "Picanto",
+      "Soul",
+      "Seltos",
+      "Carnival",
+      "Mohave"
+    ]
+  },
+  {
+    "brand": "BMW",
+    "aliases": "БМВ",
+    "models": [
+      "1 Series",
+      "2 Series",
+      "3 Series",
+      "4 Series",
+      "5 Series",
+      "6 Series",
+      "7 Series",
+      "X1",
+      "X2",
+      "X3",
+      "X4",
+      "X5",
+      "X6",
+      "X7"
+    ]
+  },
+  {
+    "brand": "Mercedes-Benz",
+    "aliases": "Мерседес",
+    "models": [
+      "A-Class",
+      "B-Class",
+      "C-Class",
+      "E-Class",
+      "S-Class",
+      "GLA",
+      "GLB",
+      "GLC",
+      "GLE",
+      "GLS",
+      "G-Class",
+      "Vito",
+      "Sprinter"
+    ]
+  },
+  {
+    "brand": "Audi",
+    "aliases": "Ауди",
+    "models": [
+      "A3",
+      "A4",
+      "A5",
+      "A6",
+      "A7",
+      "A8",
+      "Q3",
+      "Q5",
+      "Q7",
+      "Q8",
+      "TT"
+    ]
+  },
+  {
+    "brand": "Volkswagen",
+    "aliases": "Фольксваген",
+    "models": [
+      "Polo",
+      "Golf",
+      "Passat",
+      "Tiguan",
+      "Touareg",
+      "Jetta",
+      "Transporter",
+      "Caddy",
+      "Teramont"
+    ]
+  },
+  {
+    "brand": "Skoda",
+    "aliases": "Шкода",
+    "models": [
+      "Octavia",
+      "Rapid",
+      "Fabia",
+      "Superb",
+      "Kodiaq",
+      "Karoq",
+      "Yeti"
+    ]
+  },
+  {
+    "brand": "Renault",
+    "aliases": "Рено",
+    "models": [
+      "Logan",
+      "Sandero",
+      "Duster",
+      "Kaptur",
+      "Arkana",
+      "Megane",
+      "Fluence",
+      "Koleos"
+    ]
+  },
+  {
+    "brand": "Ford",
+    "aliases": "Форд",
+    "models": [
+      "Focus",
+      "Mondeo",
+      "Fiesta",
+      "Fusion",
+      "Kuga",
+      "Explorer",
+      "Transit",
+      "Escape"
+    ]
+  },
+  {
+    "brand": "Chevrolet",
+    "aliases": "Шевроле",
+    "models": [
+      "Niva",
+      "Cruze",
+      "Aveo",
+      "Lacetti",
+      "Cobalt",
+      "Orlando",
+      "Captiva",
+      "Tahoe"
+    ]
+  },
+  {
+    "brand": "Opel",
+    "aliases": "Опель",
+    "models": [
+      "Astra",
+      "Corsa",
+      "Insignia",
+      "Vectra",
+      "Zafira",
+      "Mokka"
+    ]
+  },
+  {
+    "brand": "Peugeot",
+    "aliases": "Пежо",
+    "models": [
+      "206",
+      "207",
+      "208",
+      "307",
+      "308",
+      "408",
+      "3008",
+      "5008",
+      "Partner"
+    ]
+  },
+  {
+    "brand": "Citroen",
+    "aliases": "Ситроен",
+    "models": [
+      "C3",
+      "C4",
+      "C5",
+      "Berlingo",
+      "Jumper"
+    ]
+  },
+  {
+    "brand": "Haval",
+    "aliases": "Хавал",
+    "models": [
+      "Jolion",
+      "F7",
+      "F7x",
+      "H9",
+      "H5",
+      "Dargo",
+      "M6",
+      "H3"
+    ]
+  },
+  {
+    "brand": "Chery",
+    "aliases": "Чери",
+    "models": [
+      "Tiggo 4",
+      "Tiggo 7",
+      "Tiggo 8",
+      "Tiggo 9",
+      "Arrizo 8",
+      "Amulet"
+    ]
+  },
+  {
+    "brand": "Geely",
+    "aliases": "Джили",
+    "models": [
+      "Coolray",
+      "Atlas",
+      "Monjaro",
+      "Emgrand",
+      "Okavango",
+      "Tugella",
+      "Belgee X50"
+    ]
+  },
+  {
+    "brand": "Changan",
+    "aliases": "Чанган",
+    "models": [
+      "CS35 Plus",
+      "CS55 Plus",
+      "CS75 Plus",
+      "UNI-K",
+      "UNI-T",
+      "UNI-V",
+      "Alsvin"
+    ]
+  },
+  {
+    "brand": "Omoda",
+    "aliases": "Омода",
+    "models": [
+      "C5",
+      "S5",
+      "C7"
+    ]
+  },
+  {
+    "brand": "Jaecoo",
+    "aliases": "Джейку",
+    "models": [
+      "J7",
+      "J8"
+    ]
+  },
+  {
+    "brand": "Exeed",
+    "aliases": "Эксид",
+    "models": [
+      "LX",
+      "TXL",
+      "VX",
+      "RX"
+    ]
+  },
+  {
+    "brand": "Tank",
+    "aliases": "Танк",
+    "models": [
+      "300",
+      "400",
+      "500",
+      "700"
+    ]
+  },
+  {
+    "brand": "Jetour",
+    "aliases": "Джетур",
+    "models": [
+      "Dashing",
+      "X70 Plus",
+      "T2",
+      "X90 Plus"
+    ]
+  },
+  {
+    "brand": "Great Wall",
+    "aliases": "Грейт Вол",
+    "models": [
+      "Hover",
+      "Wingle",
+      "Poer"
+    ]
+  },
+  {
+    "brand": "Lifan",
+    "aliases": "Лифан",
+    "models": [
+      "Solano",
+      "X60",
+      "X50"
+    ]
+  },
+  {
+    "brand": "Lexus",
+    "aliases": "Лексус",
+    "models": [
+      "RX",
+      "NX",
+      "LX",
+      "GX",
+      "ES",
+      "IS",
+      "GS",
+      "LS",
+      "UX"
+    ]
+  },
+  {
+    "brand": "Infiniti",
+    "aliases": "Инфинити",
+    "models": [
+      "FX",
+      "QX50",
+      "QX60",
+      "QX70",
+      "QX80",
+      "Q50"
+    ]
+  },
+  {
+    "brand": "Volvo",
+    "aliases": "Вольво",
+    "models": [
+      "XC60",
+      "XC90",
+      "XC40",
+      "S60",
+      "S80",
+      "V60",
+      "V90"
+    ]
+  },
+  {
+    "brand": "Land Rover",
+    "aliases": "Ленд Ровер",
+    "models": [
+      "Discovery",
+      "Defender",
+      "Freelander",
+      "Range Rover",
+      "Range Rover Sport",
+      "Evoque"
+    ]
+  },
+  {
+    "brand": "Daewoo",
+    "aliases": "Дэу",
+    "models": [
+      "Nexia",
+      "Matiz",
+      "Gentra"
+    ]
+  },
+  {
+    "brand": "SsangYong",
+    "aliases": "Ссангйонг",
+    "models": [
+      "Actyon",
+      "Kyron",
+      "Rexton",
+      "Korando"
+    ]
+  },
+  {
+    "brand": "Moskvich",
+    "aliases": "Москвич",
+    "models": [
+      "3",
+      "3e",
+      "6",
+      "8"
+    ]
+  },
+  {
+    "brand": "BYD",
+    "aliases": "БИД",
+    "models": [
+      "Song Plus",
+      "Han",
+      "Tang",
+      "Seal",
+      "Atto 3"
+    ]
+  },
+  {
+    "brand": "Zeekr",
+    "aliases": "Зикр",
+    "models": [
+      "001",
+      "007",
+      "009",
+      "X"
+    ]
+  },
+  {
+    "brand": "Porsche",
+    "aliases": "Порше",
+    "models": [
+      "Cayenne",
+      "Macan",
+      "Panamera",
+      "911",
+      "Taycan"
+    ]
+  },
+  {
+    "brand": "Jeep",
+    "aliases": "Джип",
+    "models": [
+      "Grand Cherokee",
+      "Cherokee",
+      "Wrangler",
+      "Compass"
+    ]
+  },
+  {
+    "brand": "Fiat",
+    "aliases": "Фиат",
+    "models": [
+      "Albea",
+      "Doblo",
+      "Ducato",
+      "500"
+    ]
+  },
+  {
+    "brand": "Isuzu",
+    "aliases": "Исузу",
+    "models": [
+      "D-Max",
+      "MU-X",
+      "Elf"
+    ]
+  },
+  {
+    "brand": "Acura",
+    "aliases": "Акура",
+    "models": [
+      "MDX",
+      "RDX",
+      "TLX"
+    ]
+  },
+  {
+    "brand": "Genesis",
+    "aliases": "Дженезис",
+    "models": [
+      "G70",
+      "G80",
+      "G90",
+      "GV70",
+      "GV80"
+    ]
+  },
+  {
+    "brand": "Dongfeng",
+    "aliases": "Донгфенг",
+    "models": [
+      "AX7",
+      "DFM 580",
+      "Shine Max"
+    ]
+  },
+  {
+    "brand": "FAW",
+    "aliases": "ФАВ",
+    "models": [
+      "Bestune T77",
+      "Bestune T55",
+      "Bestune B70"
+    ]
+  },
+  {
+    "brand": "JAC",
+    "aliases": "Джак",
+    "models": [
+      "JS4",
+      "JS6",
+      "J7",
+      "T8",
+      "T9"
+    ]
+  },
+  {
+    "brand": "GAC",
+    "aliases": "ГАК",
+    "models": [
+      "GS8",
+      "GS3",
+      "GS4",
+      "M8"
+    ]
+  },
+  {
+    "brand": "MINI",
+    "aliases": "Мини",
+    "models": [
+      "Cooper",
+      "Countryman",
+      "Clubman"
+    ]
+  },
+  {
+    "brand": "Tesla",
+    "aliases": "Тесла",
+    "models": [
+      "Model 3",
+      "Model Y",
+      "Model S",
+      "Model X"
+    ]
+  }
+]
