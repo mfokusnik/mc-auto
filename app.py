@@ -114,10 +114,20 @@ def read():
         v, raw = c.execute('SELECT version,site FROM state').fetchone()
     return v, {'home':defaults.copy(),'contacts':{},**raw}
 
+def auth_version(auth):
+    import hashlib
+    return hashlib.sha256(auth.encode()).hexdigest()
+
+
 def protected(fn):
     @wraps(fn)
     def guard(*a,**kw):
         if not session.get('admin'):
+            return redirect('/login')
+        with connect() as con:
+            auth = con.execute('SELECT auth FROM state WHERE id=1').fetchone()[0]
+        if session.get('auth_version') != auth_version(auth):
+            session.clear()
             return redirect('/login')
         return fn(*a,**kw)
     return guard
@@ -203,15 +213,37 @@ def login():
             c.execute('DELETE FROM attempts WHERE t<%s',(time.time()-300,))
             if c.execute('SELECT COUNT(*) FROM attempts').fetchone()[0] >= 10:
                 return 'Слишком много попыток. Подождите пять минут.',429
-            if check_password_hash(c.execute('SELECT auth FROM state').fetchone()[0],request.form['password']):
+            auth = c.execute('SELECT auth FROM state').fetchone()[0]
+            if check_password_hash(auth,request.form['password']):
                 session.clear()
                 session.permanent = True
-                session.update(admin=True,token=secrets.token_urlsafe())
+                session.update(admin=True,token=secrets.token_urlsafe(),auth_version=auth_version(auth))
                 c.execute('DELETE FROM attempts')
                 return redirect('/admin')
             c.execute('INSERT INTO attempts VALUES(%s)',(time.time(),))
         flash('Неверный пароль')
     return page('login', {'home':defaults}, token=session['token'])
+
+@app.post('/admin/security')
+@protected
+def change_password():
+    current = request.form.get('current_password', '')
+    new = request.form.get('new_password', '')
+    confirm = request.form.get('confirm_password', '')
+    target = '/admin?section=security'
+    if not 12 <= len(new) <= 128 or new != confirm:
+        flash('Пароль должен содержать от 12 до 128 символов, оба ввода должны совпадать.')
+        return redirect(target)
+    with connect() as con:
+        auth = con.execute('SELECT auth FROM state WHERE id=1 FOR UPDATE').fetchone()[0]
+        if not check_password_hash(auth, current):
+            flash('Неверный текущий пароль.')
+            return redirect(target)
+        con.execute('UPDATE state SET auth=%s WHERE id=1', (generate_password_hash(new),))
+    session.clear()
+    flash('Пароль изменён. Войдите с новым паролем.')
+    return redirect('/login')
+
 
 @app.post('/logout')
 def logout():
@@ -223,7 +255,7 @@ def logout():
 def admin():
     version, s = read()
     key = request.args.get('section','home')
-    if key not in (*sections,'brand'):
+    if key not in (*sections,'brand','security'):
         abort(404)
     item = request.args.get('edit')
     rows = s.get(key,[])
