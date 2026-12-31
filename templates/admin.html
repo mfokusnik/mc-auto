@@ -1,0 +1,59 @@
+<!doctype html><html lang="ru">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Управление сайтом</title>
+<link rel="stylesheet" href="/static/style.css">
+<script defer src="/static/ui.js"></script>
+{% macro token() %}<input type="hidden" name="token" value="{{session.token}}">{% endmacro %}
+{% macro meta(id='') %}{{token()}}<input type="hidden" name="version" value="{{version}}"><input type="hidden" name="id" value="{{id}}">{% endmacro %}
+<body class="admin">
+<header><div class="wrap bar"><a class="word" href="/"><img width="54" height="54" alt="" src="/emblem.svg">На сайт ↗</a>
+{% if not login %}<form method="post" action="/logout">{{token()}}<button>Выйти</button></form>{% endif %}</div></header>
+{% for msg in get_flashed_messages() %}<div class="wrap flash">{{msg}}</div>{% endfor %}
+{% if login %}
+<form method="post" class="login panel">{{token()}}<h2>Вход для мастера</h2>
+<label>Пароль<input required name="password" type="password" autocomplete="current-password"></label>
+<button class="btn">Войти</button></form>
+{% else %}
+<main class="wrap dashboard">
+<aside>{% for key in sections %}<a class="{{'active' if k==key}}" href="?section={{key}}">{{sections[key][0]}}</a>{% endfor %}
+<a href="?section=brand" class="{{'active' if k=='brand'}}">Фирменный стиль</a></aside>
+<div>
+{% if k=='brand' %}
+<h2>Фирменный стиль</h2>
+<div class="panel"><img src="/emblem.svg" width="230" alt="Эмблема">
+<div class="actions">
+{% for file,title in [('logo.svg','Логотип SVG'),('logo.png','Логотип PNG'),('intro.mp4','Заставка MP4'),('intro.webm','Прозрачная WebM'),('contact.vcf','Визитка VCF'),('qr.png','QR-код PNG'),('brand.zip','Скачать всё в ZIP')] if file!='qr.png' or s.home.url %}
+<a class="btn {{'ghost' if file!='brand.zip'}}" href="/admin/download/{{file}}">{{title}}</a>
+{% endfor %}</div>
+{% if not s.home.url %}<p>Чтобы получить QR-код, укажите адрес сайта в разделе «Главная».</p>{% endif %}
+<p>Визитка использует сохранённые контакты. Подготовка первой заставки займёт несколько секунд.</p></div>
+{% else %}
+<h2>{{sections[k][0]}}</h2>
+{% if k not in single %}
+{% for row in rows %}
+<form class="entry" method="post" action="/admin/{{k}}">
+{{meta(row.id)}}<a href="?section={{k}}&edit={{row.id}}#editor">{{row.title}} ✎</a>
+{% if not loop.first %}<button name="action" value="up" aria-label="Выше">↑</button>{% endif %}
+{% if not loop.last %}<button name="action" value="down" aria-label="Ниже">↓</button>{% endif %}
+<button name="action" value="delete">Удалить</button></form>
+{% else %}<p>Записей пока нет. Раздел скрыт от посетителей.</p>{% endfor %}
+{% endif %}
+<form id="editor" class="panel" method="post" action="/admin/{{k}}" enctype="multipart/form-data">
+{{meta(current.id or '')}}
+{% if k not in single %}<h3>{{'Изменить запись' if current else 'Добавить запись'}}</h3>{% endif %}
+{% for field,title in sections[k][1].items() %}
+<label>{{title}}
+{% if field in ('photo','before') %}
+{% if current[field] %}<img width="110" src="/images/{{current[field]}}" alt="Текущее фото">{% endif %}
+<input type="file" name="{{field}}" accept="image/jpeg,image/png,image/webp">
+{% elif field in ('text','intro','about','hours','phone','email','seo') %}
+<textarea maxlength="4000" rows="{{5 if field in ('text','about') else 2}}" name="{{field}}">{{current[field]}}</textarea>
+{% else %}<input type="{{'url' if field in ('url','map') else 'text'}}" name="{{field}}" value="{{current[field]}}" maxlength="250" {{'required' if field=='title' or (k=='social' and field=='url')}}>
+{% endif %}</label>
+{% if field in ('photo','before') and current[field] %}<label><input type="checkbox" name="clear_{{field}}">Убрать фото</label>{% endif %}
+{% endfor %}
+<button class="btn">Сохранить на сайте</button>
+{% if current.id %}<a href="?section={{k}}">Отмена</a>{% endif %}
+</form>
+{% endif %}</div></main>
+{% endif %}</body></html>

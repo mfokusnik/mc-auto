@@ -1,0 +1,62 @@
+import os
+import tempfile
+import unittest
+from io import BytesIO
+from zipfile import ZipFile
+from PIL import Image
+
+tmp = tempfile.TemporaryDirectory()
+os.environ['DATA_DIR']=tmp.name
+from app import app, read, root
+
+
+class Garage(unittest.TestCase):
+    def setUp(self):
+        self.client=app.test_client()
+        self.client.get('/login')
+        self.post('/login',password=(root/'admin-password').read_text().strip())
+
+    def post(self,path,**data):
+        with self.client.session_transaction() as session:
+            data['token']=session['token']
+        data.setdefault('version',str(read()[0]))
+        return self.client.post(path,data=data)
+
+    def test_access(self):
+        self.assertEqual(app.test_client().get('/admin/download/contact.vcf').status_code,302)
+        self.assertEqual(self.client.post('/admin/services').status_code,403)
+        self.assertEqual(self.post('/admin/social',title='VK',url='javascript:alert(0)').status_code,400)
+        self.assertEqual(self.client.get('/admin').status_code,200)
+
+    def test_catalog(self):
+        self.assertNotIn('id="services"',self.client.get('/').text)
+        v=str(read()[0])
+        self.assertEqual(self.post('/admin/services',title='Тест',price='200 ₽').status_code,302)
+        self.assertEqual(self.post('/admin/services',version=v,title='Conflict').status_code,409)
+        self.assertIn('200 ₽',self.client.get('/').text)
+        item=read()[1]['services'][0]['id']
+        self.post('/admin/services',id=item,title='<test>')
+        self.assertIn('&lt;test&gt;',self.client.get('/').text)
+        self.post('/admin/services',id=item,action='delete')
+        self.assertNotIn('id="services"',self.client.get('/').text)
+
+    def test_images(self):
+        f=BytesIO()
+        Image.new('RGB',(150,150)).save(f,format='PNG')
+        self.post('/admin/works',title='test',photo=(BytesIO(f.getvalue()),'x.png'),before=(BytesIO(f.getvalue()),'y.png'))
+        self.assertIn('class="compare"',self.client.get('/').text)
+        item=read()[1]['works'][0]
+        self.assertTrue((root/item['photo']).exists())
+        self.post('/admin/works',id=item['id'],action='delete')
+        self.assertFalse((root/item['photo']).exists())
+
+    def test_exports(self):
+        self.post('/admin/home',url='https://example.org')
+        self.post('/admin/contacts',phone='+70000000000')
+        z=ZipFile(BytesIO(self.client.get('/admin/download/brand.zip').data))
+        self.assertEqual(len(z.namelist()),6)
+        self.assertIn(b'+70000000000',z.read('contact.vcf'))
+        for name in ['qr.png','logo.png']:
+            Image.open(BytesIO(z.read(name))).verify()
+        self.assertIn(b'ftyp',z.read('intro.mp4')[:32])
+        self.assertIn(b'webm',z.read('intro.webm')[:64])

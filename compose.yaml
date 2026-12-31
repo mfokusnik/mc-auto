@@ -1,0 +1,12 @@
+services:
+  site:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8000"
+    volumes:
+      - garage:/app/data
+    environment:
+      HTTPS_ONLY: ${HTTPS_ONLY:-0}
+volumes:
+  garage:

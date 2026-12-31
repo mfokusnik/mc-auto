@@ -1,0 +1,218 @@
+import io
+import json
+import os
+import secrets
+import sqlite3
+import time
+from pathlib import Path
+from urllib.parse import urlsplit
+from functools import wraps
+
+from flask import (Flask, abort, flash, redirect, render_template, request,
+                   session, send_file, send_from_directory, url_for)
+from PIL import Image, ImageOps, UnidentifiedImageError
+from werkzeug.security import generate_password_hash, check_password_hash
+from emblem import emblem
+from brand import download
+
+app = Flask(__name__)
+root = Path(os.environ.get('DATA_DIR', 'data')).resolve()
+root.mkdir(exist_ok=True, parents=True)
+db = root / 'garage.sqlite'
+app.config.update(MAX_CONTENT_LENGTH=20*1024*1024, SESSION_COOKIE_SAMESITE='Lax',
+                  SESSION_COOKIE_SECURE=os.getenv('HTTPS_ONLY') == '1',
+                  PERMANENT_SESSION_LIFETIME=43200)
+
+def connect():
+    return sqlite3.connect(db, timeout=10)
+
+with connect() as con:
+    con.executescript('''
+    CREATE TABLE IF NOT EXISTS state(id INTEGER PRIMARY KEY, version INTEGER, site TEXT, key TEXT, auth TEXT);
+    CREATE TABLE IF NOT EXISTS attempts(t REAL);
+    ''')
+    if not con.execute('SELECT 1 FROM state').fetchone():
+        password = secrets.token_urlsafe(18)
+        with open(root/'admin-password','x', opener=lambda p,f: os.open(p,f,0o600)) as f:
+            f.write(password+'\n')
+        con.execute("INSERT INTO state VALUES(1,0,'{}',?,?)",
+                    (secrets.token_hex(32), generate_password_hash(password)))
+        del password
+    app.secret_key = con.execute('SELECT key FROM state').fetchone()[0]
+
+sections = {
+    'home': ('Главная', {'name':'Название', 'city':'Город или район', 'intro':'Текст на первом экране',
+                         'about':'О мастерской', 'seo':'Описание для поиска', 'url':'Адрес сайта для QR-кода'}),
+    'contacts': ('Контакты', {'address':'Адрес','map':'Ссылка на карту','hours':'Режим работы',
+                              'phone':'Телефоны, по одному в строке','email':'Почта, по одному адресу в строке'}),
+    'services': ('Услуги и цены', {'title':'Услуга','text':'Описание','price':'Цена, например «от 1 500 ₽»'}),
+    'works': ('Наши работы', {'title':'Заголовок','text':'Что сделали','photo':'Фото или результат','before':'Фото до ремонта'}),
+    'team': ('Мастера', {'title':'Имя','text':'Специализация','photo':'Портрет'}),
+    'offers': ('Акции', {'title':'Название','text':'Условия и сроки','photo':'Обложка'}),
+    'reviews': ('Отзывы', {'title':'Автор','text':'Отзыв','url':'Ссылка на источник'}),
+    'social': ('Соцсети', {'title':'Название','url':'Ссылка'}),
+}
+single = ('home','contacts')
+defaults = {'name':'МС АВТО','intro':''}
+
+def read():
+    with connect() as c:
+        v, raw = c.execute('SELECT version,site FROM state').fetchone()
+    return v, {'home':defaults.copy(),'contacts':{},**json.loads(raw)}
+
+def protected(fn):
+    @wraps(fn)
+    def guard(*a,**kw):
+        if not session.get('admin'):
+            return redirect('/login')
+        return fn(*a,**kw)
+    return guard
+
+@app.before_request
+def check():
+    if request.method == 'POST' and (not session.get('token') or request.form.get('token') != session['token']):
+        abort(403)
+
+@app.after_request
+def headers(resp):
+    resp.headers['Content-Security-Policy'] = "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+    resp.headers['X-Content-Type-Options'] = 'nosniff'
+    if request.path.startswith(('/admin','/login')):
+        resp.headers['Cache-Control'] = 'no-store'
+        resp.headers['X-Robots-Tag'] = 'noindex'
+    return resp
+
+@app.get('/')
+def index():
+    _, s = read()
+    return render_template('index.html', s=s,h=s['home'],c=s['contacts'],sections=sections)
+
+@app.get('/emblem.svg')
+def logo():
+    return app.response_class(emblem(),mimetype='image/svg+xml')
+
+@app.get('/images/<name>')
+def images(name):
+    if not name.endswith('.webp'):
+        abort(404)
+    return send_from_directory(root, name)
+
+@app.route('/login',methods=['GET','POST'])
+def login():
+    session.setdefault('token',secrets.token_urlsafe())
+    if request.method == 'POST':
+        with connect() as c:
+            c.execute('DELETE FROM attempts WHERE t<?',(time.time()-300,))
+            if c.execute('SELECT COUNT(*) FROM attempts').fetchone()[0] >= 10:
+                return 'Слишком много попыток. Подождите пять минут.',429
+            if check_password_hash(c.execute('SELECT auth FROM state').fetchone()[0],request.form['password']):
+                session.clear()
+                session.permanent = True
+                session.update(admin=True,token=secrets.token_urlsafe())
+                c.execute('DELETE FROM attempts')
+                return redirect('/admin')
+            c.execute('INSERT INTO attempts VALUES(?)',(time.time(),))
+        flash('Неверный пароль')
+    return render_template('admin.html', login=True)
+
+@app.post('/logout')
+def logout():
+    session.clear()
+    return redirect('/')
+
+@app.get('/admin')
+@protected
+def admin():
+    version, s = read()
+    key = request.args.get('section','home')
+    if key not in (*sections,'brand'):
+        abort(404)
+    item = request.args.get('edit')
+    rows = s.get(key,[])
+    current = s[key] if key in single else next((r for r in rows if r['id']==item),{})
+    return render_template('admin.html', k=key,sections=sections,s=s,current=current,
+                           rows=rows,single=single,version=version)
+
+def upload(file):
+    with Image.open(file,formats=['JPEG','PNG','WEBP']) as im:
+        if im.width * im.height > 24000000:
+            raise ValueError()
+        im.thumbnail((1920,1920))
+        name = secrets.token_hex(16)+'.webp'
+        ImageOps.exif_transpose(im).convert('RGB').save(root/name,quality=86)
+        return name
+
+@app.post('/admin/<key>')
+@protected
+def save(key):
+    if key not in sections:
+        abort(404)
+    form = request.form
+    version,s = read()
+    target = url_for('admin',section=key)
+    if str(version)!=form['version']:
+        return 'Страница устарела. Обновите раздел перед сохранением.',409
+    item = form.get('id')
+    action = form.get('action','save')
+    old = {}
+    if key not in single:
+        rows = s.setdefault(key,[])
+        idx = next((i for i,r in enumerate(rows) if r['id']==item),None)
+        if item and idx is None:
+            abort(404)
+        if item:
+            old = rows[idx]
+    if action in ('delete','up','down') and old:
+        if action=='delete':
+            rows.pop(idx)
+        else:
+            j = idx + (1 if action=='down' else -1)
+            if 0 <= j < len(rows):
+                rows[idx],rows[j] = rows[j],rows[idx]
+    else:
+        row = {}
+        try:
+            for field in sections[key][1]:
+                if field in ('photo','before'):
+                    file = request.files.get(field)
+                    if file:
+                        row[field] = upload(file)
+                    elif not form.get('clear_'+field) and old.get(field):
+                        row[field] = old[field]
+                    continue
+                value = form.get(field,'').strip()
+                if len(value)>4000:
+                    raise ValueError()
+                if value and field in ('url','map'):
+                    parsed = urlsplit(value)
+                    if parsed.scheme not in ('http','https') or not parsed.hostname or any(ch.isspace() for ch in value):
+                        raise ValueError()
+                row[field] = value
+            if key in single:
+                if key=='home':
+                    row['name'] = row['name'] or defaults['name']
+                s[key]=row
+            else:
+                if not row['title'] or (key=='social' and not row['url']):
+                    raise ValueError()
+                row['id'] = item or secrets.token_hex(8)
+                if item:
+                    rows[idx] = row
+                else:
+                    rows.append(row)
+        except (ValueError, OSError, UnidentifiedImageError, Image.DecompressionBombError):
+            return 'Проверьте название, ссылки (http или https) и фото (JPEG, PNG, WebP до 24 Мп). Вернитесь назад и исправьте данные.',400
+    with connect() as c:
+        if not c.execute('UPDATE state SET site=?, version=version+1 WHERE version=?',
+                         (json.dumps(s,ensure_ascii=False),version)).rowcount:
+            return 'Данные уже изменились. Обновите страницу.',409
+    for field in ('photo','before'):
+        if old.get(field) and old[field] not in json.dumps(s):
+            (root/old[field]).unlink(missing_ok=True)
+    flash('Сохранено на сайте')
+    return redirect(target)
+
+@app.get('/admin/download/<name>')
+@protected
+def asset(name):
+    return download(name,read()[1],root)
