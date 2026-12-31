@@ -768,14 +768,15 @@ function Seasons() {
     {name:"Лето", subtitle:"Время дорог", id:"summer", category:"Система охлаждения", theme:"summer"},
     {name:"Осень", subtitle:"Готовность к холодам", id:"autumn", category:"Автоэлектрика", theme:"autumn"}
   ];
-  return <div className="season-grid">{[...seasons.slice(current), ...seasons.slice(0,current)].map((season,i) => {
+  const available=[...seasons.slice(current), ...seasons.slice(0,current)].filter(season=>s.offers.some(r=>r.id===season.id));
+  return <div className="season-grid">{available.map((season,i) => {
     const entry = s.offers.find(r => r.id === season.id);
     if (!entry) return null;
     return <motion.article key={season.id} className={"season-poster season-"+season.theme} initial={{opacity:0,y:25}} whileInView={{opacity:1,y:0}} viewport={{once:true}} transition={{duration:.55,delay:i*.07}}>
       <SeasonArt />
       <div className="season-copy"><small>{i===0?"Текущий сезон":"МС АВТО / "+season.name}</small><h3>{season.name}</h3><strong>{entry.title || season.subtitle}</strong><p>{entry.text}</p><a href="#services">Услуги и цены <ArrowUpRight /></a></div>
     </motion.article>;
-  })}</div>;
+  })}{available.length % 2 === 1 && <aside className="season-guide"><span className="eyebrow">Перед выездом</span><h3>Дорога начинается с проверки</h3><p>Тормоза, шины, освещение и технические жидкости — базовые пункты подготовки автомобиля к любому сезону.</p><a className="cta" href="#services">Услуги и цены <ArrowUpRight/></a>{phone && <a className="season-phone" href={tel}>Уточнить у мастера <Phone/></a>}</aside>}</div>;
 }
 function Contacts() {
   return (
